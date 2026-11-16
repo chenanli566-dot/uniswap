@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniSwap 校園二手市集（多人連線版）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+    body { font-family: 'Noto Sans TC', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-indigo-600 text-white rounded-xl flex items-center justify-center font-bold text-xl shadow">
+          <i class="fa-solid fa-repeat"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-lg text-slate-900 leading-tight">UniSwap 校園市集</h1>
+            <span id="cloudStatus" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium">連線中...</span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">全校即時同步．校內安心面交</p>
+        </div>
+      </div>
+
+      <!-- 搜尋框 -->
+      <div class="flex-1 max-w-md">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input id="searchInput" type="text" placeholder="搜尋原文書、計算機、腳踏車、小冰箱..."
+            class="w-full pl-10 pr-4 py-2 bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 rounded-full text-sm outline-none transition" />
+        </div>
+      </div>
+
+      <!-- 右側按鈕 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="toggleFavDrawer()" class="relative p-2.5 text-slate-600 hover:bg-slate-100 rounded-full transition" title="我的收藏">
+          <i class="fa-regular fa-heart text-lg"></i>
+          <span id="favCount" class="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center">0</span>
+        </button>
+        <button onclick="openPostModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-full shadow-sm transition flex items-center gap-1.5">
+          <i class="fa-solid fa-plus"></i>
+          <span>刊登二手物</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 篩選工具列 -->
+  <section class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+        <button data-cat="全部" class="cat-btn active px-3.5 py-1.5 rounded-full text-sm font-medium bg-indigo-600 text-white">全部</button>
+        <button data-cat="教科書/筆記" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">教科書/筆記</button>
+        <button data-cat="3C數位" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">3C數位</button>
+        <button data-cat="宿舍家電" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">宿舍家電</button>
+        <button data-cat="交通代步" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">交通代步</button>
+        <button data-cat="免費贈送/換物" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">免費贈送/換物</button>
+      </div>
+
+      <div class="flex items-center gap-2 text-sm">
+        <select id="campusFilter" class="bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 text-slate-700 outline-none focus:border-indigo-500">
+          <option value="全部校區">全部校區</option>
+          <option value="國立高雄大學">國立高雄大學</option>
+          <option value="國立成功大學">國立成功大學</option>
+          <option value="國立中山大學">國立中山大學</option>
+          <option value="國立臺灣大學">國立臺灣大學</option>
+          <option value="國立清華大學">國立清華大學</option>
+        </select>
+
+        <select id="sortFilter" class="bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 text-slate-700 outline-none focus:border-indigo-500">
+          <option value="newest">最新上架</option>
+          <option value="priceAsc">價格：低到高</option>
+          <option value="priceDesc">價格：高到低</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- 主商品列表 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="flex items-center justify-between mb-4">
+      <p class="text-sm text-slate-500">目前共有 <span id="itemCount" class="font-bold text-slate-800">0</span> 件全站公開商品</p>
+    </div>
+
+    <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+
+    <div id="emptyState" class="hidden text-center py-16">
+      <i class="fa-solid fa-box-open text-4xl text-slate-300 mb-3"></i>
+      <p class="text-slate-500">目前沒有符合的商品，點擊右上角「刊登二手物」成為第一位賣家吧！</p>
+    </div>
+  </main>
+
+  <!-- 商品詳情與私訊 Modal -->
+  <div id="detailModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <span id="modalBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600">分類</span>
+        <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <img id="modalImg" src="" alt="" class="w-full h-56 object-cover rounded-xl bg-slate-100" />
+          <div class="flex flex-col justify-between">
+            <div>
+              <h2 id="modalTitle" class="text-xl font-bold text-slate-900">商品標題</h2>
+              <p id="modalPrice" class="text-2xl font-bold text-indigo-600 mt-1">NT$ 0</p>
+              <div class="mt-3 space-y-1.5 text-sm text-slate-600">
+                <p><i class="fa-solid fa-graduation-cap w-5 text-slate-400"></i><span id="modalCampus">校區</span></p>
+                <p><i class="fa-solid fa-location-dot w-5 text-slate-400"></i>建議面交：<span id="modalSpot">地點</span></p>
+                <p><i class="fa-solid fa-tag w-5 text-slate-400"></i>物況：<span id="modalCondition">九成新</span></p>
+                <p><i class="fa-solid fa-user-check w-5 text-emerald-500"></i>賣家聯絡：<span id="modalSeller">賣家資訊</span></p>
+              </div>
+            </div>
+            <p id="modalDesc" class="text-sm text-slate-500 mt-3 border-t pt-3">商品描述</p>
+          </div>
+        </div>
+
+        <!-- 預訂狀態操作 -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex items-center justify-between">
+          <div class="text-xs text-slate-600">
+            <p class="font-bold text-slate-800 text-sm mb-0.5">確定要購買這項商品嗎？</p>
+            <p>可透過上方賣家聯絡方式（LINE / IG / 校內信箱）約定面交時間</p>
+          </div>
+          <button id="reserveBtn" onclick="toggleReserve()" class="text-xs px-4 py-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition font-medium shrink-0">確認預訂面交</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 刊登商品 Modal（支援真實照片上傳） -->
+  <div id="postModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-900">刊登校園二手物（全站公開）</h2>
+        <button onclick="closePostModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <form id="postForm" class="space-y-3 text-sm">
+        <!-- 圖片上傳與預覽 -->
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">商品實拍照片 *</label>
+          <div class="border-2 border-dashed border-slate-300 rounded-xl p-3 text-center hover:border-indigo-500 transition cursor-pointer relative" onclick="document.getElementById('pImageFile').click()">
+            <input id="pImageFile" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+            <img id="imagePreview" src="" class="hidden w-full h-36 object-cover rounded-lg mb-2" />
+            <div id="uploadPlaceholder" class="py-4 text-slate-500">
+              <i class="fa-solid fa-camera text-2xl text-indigo-500 mb-1"></i>
+              <p class="text-xs">點擊選擇手機相簿或電腦照片（自動壓縮上傳）</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">商品名稱 *</label>
+          <input id="pTitle" required type="text" placeholder="例如：電路學原文書 / 宿舍檯燈" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">價格 (0 為免費贈送) *</label>
+            <input id="pPrice" required type="number" min="0" value="300" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">分類</label>
+            <select id="pCat" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500">
+              <option>教科書/筆記</option>
+              <option>3C數位</option>
+              <option>宿舍家電</option>
+              <option>交通代步</option>
+              <option>免費贈送/換物</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">所屬學校</label>
+            <select id="pCampus" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500">
+              <option>國立高雄大學</option>
+              <option>國立成功大學</option>
+              <option>國立中山大學</option>
+              <option>國立臺灣大學</option>
+              <option>國立清華大學</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">新舊程度</label>
+            <select id="pCond" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500">
+              <option>全新未拆</option>
+              <option selected>九成新</option>
+              <option>八成新 (微筆記)</option>
+              <option>功能正常 (有使用痕跡)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">建議面交地點 *</label>
+            <input id="pSpot" required type="text" placeholder="例如：圖資大樓門口" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">賣家稱呼與聯絡方式 *</label>
+            <input id="pSeller" required type="text" placeholder="電機陳同學 / LINE: xxx" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">商品補充說明</label>
+          <textarea id="pDesc" rows="2" placeholder="描述書況、配件是否齊全、可面交時段..." class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500"></textarea>
+        </div>
+
+        <button id="submitBtn" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl shadow transition">立即公開上架</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 收藏清單側邊欄 -->
+  <div id="favDrawer" class="fixed inset-0 bg-black/40 z-50 hidden justify-end">
+    <div class="bg-white w-full max-w-sm h-full p-6 flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between pb-4 border-b">
+        <h3 class="font-bold text-lg text-slate-900">我的收藏清單</h3>
+        <button onclick="toggleFavDrawer()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <div id="favList" class="flex-1 overflow-y-auto py-4 space-y-3"></div>
+      <div class="border-t pt-4">
+        <div class="flex justify-between text-sm mb-2">
+          <span class="text-slate-500">預估面交總金額</span>
+          <span id="favTotal" class="font-bold text-lg text-indigo-600">NT$ 0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 引入 Firebase SDK（支援全站多人即時資料庫） -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    
+   // Import the functions you need from the SDKs you need
+
+// Import the functions you need from the SDKs you need
+
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyBTZCou8jUskLDogPfZNTKdeHcQKoPzPs4",
+  authDomain: "uniswap-market-a52fa.firebaseapp.com",
+  projectId: "uniswap-market-a52fa",
+  storageBucket: "uniswap-market-a52fa.firebasestorage.app",
+  messagingSenderId: "172306756537",
+  appId: "1:172306756537:web:9a23c974cd67bb55413c68",
+  measurementId: "G-0TJGLEL7SF"
+};
+
+
+    let db = null;
+    let isCloudConnected = false;
+
+    try {
+      if (!firebaseConfig.apiKey.includes("請貼上")) {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        isCloudConnected = true;
+      }
+    } catch (err) {
+      console.error("Firebase 初始化失敗:", err);
+    }
+
+    let items = [];
+    let favorites = JSON.parse(localStorage.getItem('uniswap_favs')) || [];
+    let currentCategory = '全部';
+    let activeItemId = null;
+    let compressedBase64Image = "";
+
+    // 監聽雲端商品清單（只要有人上架，全站即時更新）
+    if (isCloudConnected) {
+      const q = query(collection(db, "items"), orderBy("createdAt", "desc"));
+      onSnapshot(q, (snapshot) => {
+        items = snapshot.docs.map(docSnap => ({
+          id: docSnap.id,
+          ...docSnap.data()
+        }));
+        const badge = document.getElementById('cloudStatus');
+        badge.textContent = "雲端同步中";
+        badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-medium";
+        updateFavUI();
+        renderItems();
+      }, (error) => {
+        console.error("讀取雲端失敗:", error);
+        document.getElementById('cloudStatus').textContent = "權限或連線異常";
+      });
+    } else {
+      document.getElementById('cloudStatus').textContent = "尚未設定 Firebase";
+    }
+
+    // 圖片自動壓縮（確保可以直接存入 Firestore 且載入流暢）
+    window.handleImageUpload = function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxWidth = 600;
+          const scale = Math.min(1, maxWidth / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          compressedBase64Image = canvas.toDataURL('image/jpeg', 0.72);
+
+          const preview = document.getElementById('imagePreview');
+          preview.src = compressedBase64Image;
+          preview.classList.remove('hidden');
+          document.getElementById('uploadPlaceholder').classList.add('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    // 送出表單並上傳至雲端資料庫
+    document.getElementById('postForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isCloudConnected) {
+        alert("請先在程式碼中填入您的 Firebase 設定，才能讓所有人共同上傳商品！");
+        return;
+      }
+
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = "正在上傳至雲端...";
+
+      try {
+        await addDoc(collection(db, "items"), {
+          title: document.getElementById('pTitle').value,
+          price: Number(document.getElementById('pPrice').value),
+          category: document.getElementById('pCat').value,
+          campus: document.getElementById('pCampus').value,
+          spot: document.getElementById('pSpot').value,
+          condition: document.getElementById('pCond').value,
+          seller: document.getElementById('pSeller').value,
+          desc: document.getElementById('pDesc').value || "歡迎聯絡約校內面交！",
+          img: compressedBase64Image || "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=600&q=80",
+          reserved: false,
+          createdAt: serverTimestamp()
+        });
+
+        e.target.reset();
+        compressedBase64Image = "";
+        document.getElementById('imagePreview').classList.add('hidden');
+        document.getElementById('uploadPlaceholder').classList.remove('hidden');
+        closePostModal();
+      } catch (err) {
+        alert("上傳失敗：" + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "立即公開上架";
+      }
+    });
+
+    // 全站同步切換「預訂面交」狀態
+    window.toggleReserve = async function() {
+      const item = items.find(i => i.id === activeItemId);
+      if (!item || !isCloudConnected) return;
+      await updateDoc(doc(db, "items", activeItemId), {
+        reserved: !item.reserved
+      });
+      closeDetailModal();
+    };
+
+    window.renderItems = function() {
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      const campus = document.getElementById('campusFilter').value;
+      const sort = document.getElementById('sortFilter').value;
+
+      let filtered = items.filter(item => {
+        const matchCat = currentCategory === '全部' || item.category === currentCategory;
+        const matchCampus = campus === '全部校區' || item.campus === campus;
+        const matchKey = item.title.toLowerCase().includes(keyword) || item.spot.toLowerCase().includes(keyword) || item.desc.toLowerCase().includes(keyword);
+        return matchCat && matchCampus && matchKey;
+      });
+
+      if (sort === 'priceAsc') filtered.sort((a, b) => a.price - b.price);
+      if (sort === 'priceDesc') filtered.sort((a, b) => b.price - a.price);
+
+      document.getElementById('itemCount').textContent = filtered.length;
+      const grid = document.getElementById('itemsGrid');
+      const empty = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(item => {
+        const isFav = favorites.includes(item.id);
+        const priceLabel = item.price === 0 ? '<span class="text-emerald-600">免費贈送 / 換物</span>' : `NT$ ${item.price.toLocaleString()}`;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+            <div class="relative h-44 bg-slate-100 cursor-pointer" onclick="openDetailModal('${item.id}')">
+              <img src="${item.img}" alt="${item.title}" class="w-full h-full object-cover" />
+              <span class="absolute top-3 left-3 bg-white/90 backdrop-blur text-slate-700 text-xs font-medium px-2.5 py-1 rounded-full shadow-sm">${item.category}</span>
+              ${item.reserved ? '<span class="absolute inset-0 bg-black/50 text-white font-bold flex items-center justify-center text-sm">已預訂面交中</span>' : ''}
+              <button onclick="event.stopPropagation(); toggleFavorite('${item.id}')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center shadow-sm hover:scale-105 transition">
+                <i class="${isFav ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart text-slate-600'}"></i>
+              </button>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between cursor-pointer" onclick="openDetailModal('${item.id}')">
+              <div>
+                <div class="text-xs text-indigo-600 font-medium mb-1">${item.campus}</div>
+                <h3 class="font-bold text-slate-900 line-clamp-2 leading-snug">${item.title}</h3>
+                <p class="text-xs text-slate-500 mt-1.5"><i class="fa-solid fa-location-dot mr-1 text-slate-400"></i>${item.spot}</p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                <span class="font-bold text-lg text-slate-900">${priceLabel}</span>
+                <span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">${item.condition}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.toggleFavorite = function(id) {
+      if (favorites.includes(id)) {
+        favorites = favorites.filter(f => f !== id);
+      } else {
+        favorites.push(id);
+      }
+      localStorage.setItem('uniswap_favs', JSON.stringify(favorites));
+      updateFavUI();
+      renderItems();
+    };
+
+    window.updateFavUI = function() {
+      document.getElementById('favCount').textContent = favorites.length;
+      const favItems = items.filter(i => favorites.includes(i.id));
+      const total = favItems.reduce((sum, i) => sum + i.price, 0);
+      document.getElementById('favTotal').textContent = `NT$ ${total.toLocaleString()}`;
+
+      const list = document.getElementById('favList');
+      if (favItems.length === 0) {
+        list.innerHTML = '<p class="text-sm text-slate-400 text-center py-8">尚未收藏任何商品</p>';
+        return;
+      }
+      list.innerHTML = favItems.map(i => `
+        <div class="flex items-center gap-3 p-2.5 border rounded-xl">
+          <img src="${i.img}" class="w-14 h-14 rounded-lg object-cover" />
+          <div class="flex-1 min-w-0">
+            <h4 class="text-sm font-bold truncate">${i.title}</h4>
+            <p class="text-xs text-indigo-600 font-medium">NT$ ${i.price}</p>
+          </div>
+          <button onclick="toggleFavorite('${i.id}')" class="text-slate-400 hover:text-rose-500 px-2"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+      `).join('');
+    };
+
+    window.openDetailModal = function(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      activeItemId = id;
+      document.getElementById('modalBadge').textContent = item.category;
+      document.getElementById('modalImg').src = item.img;
+      document.getElementById('modalTitle').textContent = item.title;
+      document.getElementById('modalPrice').textContent = item.price === 0 ? '免費贈送 / 換物' : `NT$ ${item.price.toLocaleString()}`;
+      document.getElementById('modalCampus').textContent = item.campus;
+      document.getElementById('modalSpot').textContent = item.spot;
+      document.getElementById('modalCondition').textContent = item.condition;
+      document.getElementById('modalSeller').textContent = item.seller;
+      document.getElementById('modalDesc').textContent = item.desc;
+
+      const resBtn = document.getElementById('reserveBtn');
+      resBtn.textContent = item.reserved ? '取消預訂' : '確認預訂面交';
+      resBtn.className = item.reserved
+        ? 'text-xs px-4 py-2 rounded-full bg-slate-500 text-white hover:bg-slate-600 transition font-medium shrink-0'
+        : 'text-xs px-4 py-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition font-medium shrink-0';
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeDetailModal = function() {
+      document.getElementById('detailModal').classList.add('hidden');
+      document.getElementById('detailModal').classList.remove('flex');
+    };
+
+    window.openPostModal = function() {
+      document.getElementById('postModal').classList.remove('hidden');
+      document.getElementById('postModal').classList.add('flex');
+    };
+
+    window.closePostModal = function() {
+      document.getElementById('postModal').classList.add('hidden');
+      document.getElementById('postModal').classList.remove('flex');
+    };
+
+    window.toggleFavDrawer = function() {
+      const drawer = document.getElementById('favDrawer');
+      drawer.classList.toggle('hidden');
+      drawer.classList.toggle('flex');
+    };
+
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cat-btn').forEach(b => {
+          b.className = 'cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+        btn.className = 'cat-btn active px-3.5 py-1.5 rounded-full text-sm font-medium bg-indigo-600 text-white';
+        currentCategory = btn.dataset.cat;
+        renderItems();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderItems);
+    document.getElementById('campusFilter').addEventListener('change', renderItems);
+    document.getElementById('sortFilter').addEventListener('change', renderItems);
+  </script>
+</body>
+</html>
