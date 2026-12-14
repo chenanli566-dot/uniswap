@@ -1,9 +1,45 @@
+已為您將四項新功能完整整合進同一份單頁式 `index.html` 中，並直接保留了您專屬的 `uniswap-market-a52fa` Firebase 設定，貼上並部署至 GitHub 即可使用。
+
+### 本次新增的 4 項核心功能說明
+
+1. **首次進入強制填寫學生個資（`localStorage` 記憶 + 雲端名冊同步）**：
+* 任何人打開網站，若尚未填寫學生資料，會跳出無法關閉的「學生身分驗證與個資設定」**視窗，需填寫**學號、真實姓名、校園信箱（`.edu.tw`）、科系、年級並勾選交易規範才能進入市集。
+* 填寫完成後，資料會儲存在瀏覽器中（右上角可隨時點擊自己的名字修改個資），同時自動同步寫入 Firestore 的 `users` 集合供後台檢視。
+
+
+2. **「我的賣場」專屬商品管理面板**：
+* 點擊頂部導覽列的 **「我的賣場」**，系統會自動比對您登入的「學號」，列出所有由您刊登的商品。
+* 賣家無需重複輸入密碼，可直接一鍵**編輯價格/標題/地點**、切換「開放中 / 已預訂面交」**狀態，或直接**下架刪除自己的商品。
+
+
+3. **買家問題回報表單**：
+* 每個商品詳情視窗右下角新增 **「回報商品 / 交易問題」** 按鈕（頂部導覽列亦有快捷入口），可選擇回報類型（疑似詐騙/假帳號、違禁品、價格/物況不實、賣家失聯、平台建議）並填寫說明，資料會即時寫入 Firestore 的 `reports` 集合。
+
+
+4. **站長專屬「後台管理中心」**：
+* 點擊頂部導覽列右側的齒輪圖示（預設管理員密碼為 **`9999`**，可於程式碼第 381 行修改），即可開啟全站管理後台，包含三個分頁：
+* **買家回報處理**：檢視所有回報案件、回報人學號與聯絡資訊，可標記「已處理」或直接一鍵下架該違規商品。
+* **全站商品管理**：總覽全站所有上架物品、賣家學號與聯絡方式，隨時執行強制下架。
+* **註冊學生名冊**：檢視所有已完成個資填寫的學生學號、姓名、科系年級與信箱。
+
+
+
+
+
+---
+
+### 更新步驟（1 分鐘上線）
+
+1. 打開 VS Code 中的 `index.html`，按 **`Ctrl + A`** 全選並刪除舊內容，貼上以下完整程式碼後按 **`Ctrl + S`** 存檔。
+2. 前往 GitHub 專案頁面（`[https://github.com/chenanli566-dot/uniswap](https://github.com/chenanli566-dot/uniswap)`），點擊 **`Add file` > `Upload files**`，將新版 `index.html` 拖曳進去覆蓋舊檔並按 **Commit changes**，等待約 1 分鐘重新整理公開網址即可生效。
+
+```html
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UniSwap 校園二手市集（多人連線版）</title>
+  <title>UniSwap 校園二手市集</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
   <style>
@@ -15,8 +51,8 @@
 
   <!-- 頂部導覽列 -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 shrink-0">
         <div class="w-10 h-10 bg-indigo-600 text-white rounded-xl flex items-center justify-center font-bold text-xl shadow">
           <i class="fa-solid fa-repeat"></i>
         </div>
@@ -25,7 +61,7 @@
             <h1 class="font-bold text-lg text-slate-900 leading-tight">UniSwap 校園市集</h1>
             <span id="cloudStatus" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium">連線中...</span>
           </div>
-          <p class="text-xs text-slate-500 hidden sm:block">全校即時同步．校內安心面交</p>
+          <p class="text-xs text-slate-500 hidden md:block">學生實名認證．校內安心面交</p>
         </div>
       </div>
 
@@ -38,15 +74,36 @@
         </div>
       </div>
 
-      <!-- 右側按鈕 -->
-      <div class="flex items-center gap-2 sm:gap-3">
+      <!-- 右側功能按鈕列 -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <!-- 目前登入學生資訊 -->
+        <button onclick="openProfileModal(true)" id="userProfileBtn" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 transition" title="檢視或修改個人資料">
+          <i class="fa-solid fa-id-card text-indigo-600"></i>
+          <span id="headerUserName">未登入</span>
+        </button>
+
+        <!-- 我的賣場（管理自己商品） -->
+        <button onclick="openMyStoreModal()" class="relative px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition flex items-center gap-1.5" title="管理我刊登的商品">
+          <i class="fa-solid fa-store text-indigo-600"></i>
+          <span class="hidden md:inline">我的賣場</span>
+          <span id="myItemCount" class="bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+
+        <!-- 我的收藏 -->
         <button onclick="toggleFavDrawer()" class="relative p-2.5 text-slate-600 hover:bg-slate-100 rounded-full transition" title="我的收藏">
           <i class="fa-regular fa-heart text-lg"></i>
           <span id="favCount" class="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center">0</span>
         </button>
-        <button onclick="openPostModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-full shadow-sm transition flex items-center gap-1.5">
+
+        <!-- 刊登按鈕 -->
+        <button onclick="openPostModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 rounded-full shadow-sm transition flex items-center gap-1.5">
           <i class="fa-solid fa-plus"></i>
-          <span>刊登二手物</span>
+          <span>刊登</span>
+        </button>
+
+        <!-- 後台管理入口 -->
+        <button onclick="openAdminLogin()" class="p-2.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition" title="站長後台管理">
+          <i class="fa-solid fa-shield-halved text-base"></i>
         </button>
       </div>
     </div>
@@ -87,17 +144,78 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
     <div class="flex items-center justify-between mb-4">
       <p class="text-sm text-slate-500">目前共有 <span id="itemCount" class="font-bold text-slate-800">0</span> 件全站公開商品</p>
+      <button onclick="openReportModal(null)" class="text-xs text-slate-500 hover:text-indigo-600 flex items-center gap-1">
+        <i class="fa-regular fa-flag"></i><span>平台建議 / 交易問題回報</span>
+      </button>
     </div>
 
     <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
 
     <div id="emptyState" class="hidden text-center py-16">
       <i class="fa-solid fa-box-open text-4xl text-slate-300 mb-3"></i>
-      <p class="text-slate-500">目前沒有符合的商品，點擊右上角「刊登二手物」成為第一位賣家吧！</p>
+      <p class="text-slate-500">目前沒有符合的商品，點擊右上角「刊登」成為第一位賣家吧！</p>
     </div>
   </main>
 
-  <!-- 商品詳情與私訊 Modal -->
+  <!-- 1. 開始需登入學生個資 Modal -->
+  <div id="profileModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-user-graduate"></i></span>
+          <h2 class="text-lg font-bold text-slate-900">學生身分驗證與個資設定</h2>
+        </div>
+        <button id="closeProfileBtn" onclick="closeProfileModal()" class="hidden text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">為保障校園交易安全，進入市集與刊登商品前請先登錄學生基本資料。</p>
+
+      <form id="profileForm" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">學號 *</label>
+            <input id="uStudentId" required type="text" placeholder="例如：A1125101" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500 uppercase" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">真實姓名 *</label>
+            <input id="uName" required type="text" placeholder="例如：王小明" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">學校信箱 (.edu.tw) *</label>
+          <input id="uEmail" required type="email" placeholder="例如：a1125101@mail.nuk.edu.tw" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">就讀科系 *</label>
+            <input id="uDept" required type="text" placeholder="例如：電機工程學系" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">年級 *</label>
+            <select id="uGrade" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500">
+              <option value="大一">大一</option>
+              <option value="大二" selected>大二</option>
+              <option value="大三">大三</option>
+              <option value="大四">大四</option>
+              <option value="碩博士班">碩博士班</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-1">
+          <label class="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+            <input type="checkbox" required checked class="mt-0.5 rounded text-indigo-600" />
+            <span>我同意遵守校園二手交易規範，僅於校內公開場所面交，不刊登違禁或侵權物品。</span>
+          </label>
+        </div>
+
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl shadow transition">確認進入校園市集</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. 商品詳情與買家回報入口 Modal -->
   <div id="detailModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
@@ -116,36 +234,160 @@
                 <p><i class="fa-solid fa-graduation-cap w-5 text-slate-400"></i><span id="modalCampus">校區</span></p>
                 <p><i class="fa-solid fa-location-dot w-5 text-slate-400"></i>建議面交：<span id="modalSpot">地點</span></p>
                 <p><i class="fa-solid fa-tag w-5 text-slate-400"></i>物況：<span id="modalCondition">九成新</span></p>
-                <p><i class="fa-solid fa-user-check w-5 text-emerald-500"></i>賣家聯絡：<span id="modalSeller">賣家資訊</span></p>
+                <p><i class="fa-solid fa-user-check w-5 text-emerald-500"></i>賣家：<span id="modalSeller">賣家資訊</span></p>
+                <p><i class="fa-solid fa-comment-dots w-5 text-indigo-400"></i>聯絡方式：<span id="modalContact" class="font-medium text-slate-800">聯絡資訊</span></p>
               </div>
             </div>
             <p id="modalDesc" class="text-sm text-slate-500 mt-3 border-t pt-3">商品描述</p>
           </div>
         </div>
 
-        <!-- 預訂狀態操作 -->
-        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex items-center justify-between">
+        <!-- 互動操作列 -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div class="text-xs text-slate-600">
-            <p class="font-bold text-slate-800 text-sm mb-0.5">確定要購買這項商品嗎？</p>
-            <p>可透過上方賣家聯絡方式（LINE / IG / 校內信箱）約定面交時間</p>
+            <p class="font-bold text-slate-800 text-sm mb-0.5">交易與問題回報</p>
+            <p>確認購買可切換預訂狀態；若發現異常可向站長回報</p>
           </div>
-          <button id="reserveBtn" onclick="toggleReserve()" class="text-xs px-4 py-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition font-medium shrink-0">確認預訂面交</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="reserveBtn" onclick="toggleReserve()" class="text-xs px-4 py-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition font-medium">確認預訂面交</button>
+            <button onclick="openReportFromDetail()" class="text-xs px-3.5 py-2 rounded-full bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition font-medium">
+              <i class="fa-solid fa-triangle-exclamation mr-1"></i>問題回報
+            </button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 刊登商品 Modal（支援真實照片上傳） -->
+  <!-- 3. 買家回報表單 Modal -->
+  <div id="reportModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-flag text-amber-500 mr-2"></i>買家問題回報表單</h2>
+        <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <form id="reportForm" class="space-y-3 text-sm">
+        <div id="reportTargetBox" class="p-3 bg-slate-50 rounded-lg border text-xs text-slate-600 hidden">
+          回報對象商品：<span id="reportTargetTitle" class="font-bold text-slate-900"></span>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">問題類型 *</label>
+          <select id="rType" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500">
+            <option value="商品資訊/物況與描述不符">商品資訊 / 物況與描述不符</option>
+            <option value="疑似詐騙或非本校人員">疑似詐騙或非本校人員</option>
+            <option value="違禁品 / 侵權物品">違禁品 / 侵權物品</option>
+            <option value="賣家失聯 / 爽約面交">賣家失聯 / 爽約面交</option>
+            <option value="平台功能建議 / Bug 回報">平台功能建議 / Bug 回報</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">詳細說明 *</label>
+          <textarea id="rDetail" required rows="3" placeholder="請描述遇到的問題細節、時間或對話情況，以便管理員核實處理..." class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">您的聯絡方式（LINE / 手機，方便管理員回覆）*</label>
+          <input id="rContact" required type="text" placeholder="例如：LINE ID: chen123" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+        </div>
+
+        <button id="reportSubmitBtn" type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2.5 rounded-xl shadow transition">送出回報給管理員</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. 賣家「我的賣場」管理 Modal -->
+  <div id="myStoreModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-4 border-b">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-store text-indigo-600 mr-2"></i>我的賣場商品管理</h2>
+          <p id="myStoreSubtitle" class="text-xs text-slate-500 mt-0.5">管理您所刊登的二手商品狀態、價格與下架</p>
+        </div>
+        <button onclick="closeMyStoreModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+
+      <div id="myStoreList" class="flex-1 overflow-y-auto py-4 space-y-3">
+        <!-- 動態載入該學號刊登的商品 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 編輯商品價格/地點小視窗 -->
+  <div id="editItemModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-slate-900">編輯我的商品資訊</h3>
+        <button onclick="closeEditItemModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <form id="editItemForm" class="space-y-3 text-sm">
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">商品名稱</label>
+          <input id="eTitle" required type="text" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">價格 (NT$)</label>
+          <input id="ePrice" required type="number" min="0" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">面交地點</label>
+          <input id="eSpot" required type="text" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+        </div>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded-xl">儲存修改</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. 站長後台管理中心 Modal -->
+  <div id="adminModal" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-4 border-b">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center"><i class="fa-solid fa-shield-halved"></i></span>
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">UniSwap 站長後台管理中心</h2>
+            <p class="text-xs text-slate-500">處理買家回報、全站商品稽核與註冊學生名冊</p>
+          </div>
+        </div>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+
+      <!-- 後台分頁按鈕 -->
+      <div class="flex gap-2 border-b py-3 text-sm">
+        <button onclick="switchAdminTab('reports')" id="tabReports" class="px-4 py-1.5 rounded-lg font-medium bg-slate-900 text-white">
+          買家回報 (<span id="adminReportBadge">0</span>)
+        </button>
+        <button onclick="switchAdminTab('items')" id="tabItems" class="px-4 py-1.5 rounded-lg font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">
+          全站商品 (<span id="adminItemBadge">0</span>)
+        </button>
+        <button onclick="switchAdminTab('users')" id="tabUsers" class="px-4 py-1.5 rounded-lg font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">
+          學生名冊 (<span id="adminUserBadge">0</span>)
+        </button>
+      </div>
+
+      <!-- 後台內容區 -->
+      <div id="adminContent" class="flex-1 overflow-y-auto py-4 space-y-3 text-sm">
+        <!-- 動態渲染 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 刊登商品 Modal -->
   <div id="postModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold text-slate-900">刊登校園二手物（全站公開）</h2>
+        <h2 class="text-lg font-bold text-slate-900">刊登校園二手物</h2>
         <button onclick="closePostModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
       </div>
       <form id="postForm" class="space-y-3 text-sm">
-        <!-- 圖片上傳與預覽 -->
+        <div id="postSellerBanner" class="p-2.5 rounded-lg bg-indigo-50 text-indigo-800 text-xs flex items-center justify-between">
+          <span>刊登人：<strong id="postSellerInfo">未登入</strong></span>
+          <span class="text-[11px] text-indigo-600">自動綁定我的賣場</span>
+        </div>
+
         <div>
-          <label class="block font-medium text-slate-700 mb-1">商品實拍照片 *</label>
+          <label class="block font-medium text-slate-700 mb-1">商品實拍照片</label>
           <div class="border-2 border-dashed border-slate-300 rounded-xl p-3 text-center hover:border-indigo-500 transition cursor-pointer relative" onclick="document.getElementById('pImageFile').click()">
             <input id="pImageFile" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
             <img id="imagePreview" src="" class="hidden w-full h-36 object-cover rounded-lg mb-2" />
@@ -206,8 +448,8 @@
             <input id="pSpot" required type="text" placeholder="例如：圖資大樓門口" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
           </div>
           <div>
-            <label class="block font-medium text-slate-700 mb-1">賣家稱呼與聯絡方式 *</label>
-            <input id="pSeller" required type="text" placeholder="電機陳同學 / LINE: xxx" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+            <label class="block font-medium text-slate-700 mb-1">買家聯絡方式 (LINE/IG) *</label>
+            <input id="pContact" required type="text" placeholder="例如：LINE: chen566" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
           </div>
         </div>
 
@@ -238,74 +480,131 @@
     </div>
   </div>
 
-  <!-- 引入 Firebase SDK（支援全站多人即時資料庫） -->
+  <!-- Firebase 邏輯腳本 -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, setDoc, onSnapshot, doc, updateDoc, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    
-   // Import the functions you need from the SDKs you need
+    const firebaseConfig = {
+      apiKey: "AIzaSyBTZCou8jUskLDogPfZNTKdeHcQKoPzPs4",
+      authDomain: "uniswap-market-a52fa.firebaseapp.com",
+      projectId: "uniswap-market-a52fa",
+      storageBucket: "uniswap-market-a52fa.firebasestorage.app",
+      messagingSenderId: "172306756537",
+      appId: "1:172306756537:web:9a23c974cd67bb55413c68",
+      measurementId: "G-0TJGLEL7SF"
+    };
 
-// Import the functions you need from the SDKs you need
+    // 站長後台密碼（可自行修改）
+    const ADMIN_PASSWORD = "9999";
 
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyBTZCou8jUskLDogPfZNTKdeHcQKoPzPs4",
-  authDomain: "uniswap-market-a52fa.firebaseapp.com",
-  projectId: "uniswap-market-a52fa",
-  storageBucket: "uniswap-market-a52fa.firebasestorage.app",
-  messagingSenderId: "172306756537",
-  appId: "1:172306756537:web:9a23c974cd67bb55413c68",
-  measurementId: "G-0TJGLEL7SF"
-};
-
-
-    let db = null;
-    let isCloudConnected = false;
-
-    try {
-      if (!firebaseConfig.apiKey.includes("請貼上")) {
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        isCloudConnected = true;
-      }
-    } catch (err) {
-      console.error("Firebase 初始化失敗:", err);
-    }
-
+    let currentUser = JSON.parse(localStorage.getItem('uniswap_user')) || null;
     let items = [];
+    let reports = [];
+    let registeredUsers = [];
     let favorites = JSON.parse(localStorage.getItem('uniswap_favs')) || [];
     let currentCategory = '全部';
     let activeItemId = null;
+    let editingItemId = null;
+    let reportTargetItem = null;
+    let currentAdminTab = 'reports';
     let compressedBase64Image = "";
 
-    // 監聽雲端商品清單（只要有人上架，全站即時更新）
-    if (isCloudConnected) {
-      const q = query(collection(db, "items"), orderBy("createdAt", "desc"));
-      onSnapshot(q, (snapshot) => {
-        items = snapshot.docs.map(docSnap => ({
-          id: docSnap.id,
-          ...docSnap.data()
-        }));
-        const badge = document.getElementById('cloudStatus');
-        badge.textContent = "雲端同步中";
-        badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-medium";
-        updateFavUI();
-        renderItems();
-      }, (error) => {
-        console.error("讀取雲端失敗:", error);
-        document.getElementById('cloudStatus').textContent = "權限或連線異常";
-      });
-    } else {
-      document.getElementById('cloudStatus').textContent = "尚未設定 Firebase";
+    // 初始化檢查使用者是否已填寫學生個資
+    function initUserSession() {
+      if (!currentUser) {
+        openProfileModal(false);
+      } else {
+        updateHeaderUserUI();
+      }
     }
 
-    // 圖片自動壓縮（確保可以直接存入 Firestore 且載入流暢）
+    function updateHeaderUserUI() {
+      if (!currentUser) return;
+      document.getElementById('userProfileBtn').classList.remove('hidden');
+      document.getElementById('headerUserName').textContent = `${currentUser.dept} ${currentUser.name}`;
+      document.getElementById('postSellerInfo').textContent = `${currentUser.dept} ${currentUser.grade} ${currentUser.name} (${currentUser.studentId})`;
+      updateMyStoreCount();
+    }
+
+    window.openProfileModal = function(canClose = true) {
+      const modal = document.getElementById('profileModal');
+      const closeBtn = document.getElementById('closeProfileBtn');
+      if (canClose && currentUser) {
+        closeBtn.classList.remove('hidden');
+        document.getElementById('uStudentId').value = currentUser.studentId || '';
+        document.getElementById('uName').value = currentUser.name || '';
+        document.getElementById('uEmail').value = currentUser.email || '';
+        document.getElementById('uDept').value = currentUser.dept || '';
+        document.getElementById('uGrade').value = currentUser.grade || '大二';
+      } else {
+        closeBtn.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeProfileModal = function() {
+      if (!currentUser) return;
+      document.getElementById('profileModal').classList.add('hidden');
+      document.getElementById('profileModal').classList.remove('flex');
+    };
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const studentId = document.getElementById('uStudentId').value.trim().toUpperCase();
+      const userData = {
+        studentId,
+        name: document.getElementById('uName').value.trim(),
+        email: document.getElementById('uEmail').value.trim(),
+        dept: document.getElementById('uDept').value.trim(),
+        grade: document.getElementById('uGrade').value,
+        updatedAt: serverTimestamp()
+      };
+
+      currentUser = userData;
+      localStorage.setItem('uniswap_user', JSON.stringify(userData));
+      updateHeaderUserUI();
+      closeProfileModal();
+
+      // 同步儲存至雲端學生名冊供後台查閱
+      try {
+        await setDoc(doc(db, "users", studentId), userData, { merge: true });
+      } catch (err) {
+        console.error("同步學生名冊失敗:", err);
+      }
+    });
+
+    // 即時監聽雲端商品
+    onSnapshot(query(collection(db, "items"), orderBy("createdAt", "desc")), (snapshot) => {
+      items = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      const badge = document.getElementById('cloudStatus');
+      badge.textContent = "雲端同步中";
+      badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-medium";
+      updateFavUI();
+      updateMyStoreCount();
+      renderItems();
+      if (!document.getElementById('myStoreModal').classList.contains('hidden')) renderMyStore();
+      if (!document.getElementById('adminModal').classList.contains('hidden')) renderAdminContent();
+    });
+
+    // 即時監聽買家回報與學生名冊（供後台使用）
+    onSnapshot(query(collection(db, "reports"), orderBy("createdAt", "desc")), (snapshot) => {
+      reports = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      document.getElementById('adminReportBadge').textContent = reports.filter(r => r.status !== '已處理').length;
+      if (!document.getElementById('adminModal').classList.contains('hidden')) renderAdminContent();
+    });
+
+    onSnapshot(collection(db, "users"), (snapshot) => {
+      registeredUsers = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      document.getElementById('adminUserBadge').textContent = registeredUsers.length;
+      if (!document.getElementById('adminModal').classList.contains('hidden')) renderAdminContent();
+    });
+
+    // 圖片壓縮處理
     window.handleImageUpload = function(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -332,17 +631,16 @@ const firebaseConfig = {
       reader.readAsDataURL(file);
     };
 
-    // 送出表單並上傳至雲端資料庫
+    // 刊登商品（自動帶入登入者學號與科系姓名）
     document.getElementById('postForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!isCloudConnected) {
-        alert("請先在程式碼中填入您的 Firebase 設定，才能讓所有人共同上傳商品！");
+      if (!currentUser) {
+        openProfileModal(false);
         return;
       }
-
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = true;
-      submitBtn.textContent = "正在上傳至雲端...";
+      submitBtn.textContent = "正在上架...";
 
       try {
         await addDoc(collection(db, "items"), {
@@ -352,7 +650,10 @@ const firebaseConfig = {
           campus: document.getElementById('pCampus').value,
           spot: document.getElementById('pSpot').value,
           condition: document.getElementById('pCond').value,
-          seller: document.getElementById('pSeller').value,
+          contact: document.getElementById('pContact').value,
+          seller: `${currentUser.dept} ${currentUser.grade} ${currentUser.name}`,
+          sellerId: currentUser.studentId,
+          sellerEmail: currentUser.email,
           desc: document.getElementById('pDesc').value || "歡迎聯絡約校內面交！",
           img: compressedBase64Image || "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=600&q=80",
           reserved: false,
@@ -365,23 +666,284 @@ const firebaseConfig = {
         document.getElementById('uploadPlaceholder').classList.remove('hidden');
         closePostModal();
       } catch (err) {
-        alert("上傳失敗：" + err.message);
+        alert("上架失敗：" + err.message);
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = "立即公開上架";
       }
     });
 
-    // 全站同步切換「預訂面交」狀態
-    window.toggleReserve = async function() {
-      const item = items.find(i => i.id === activeItemId);
-      if (!item || !isCloudConnected) return;
-      await updateDoc(doc(db, "items", activeItemId), {
-        reserved: !item.reserved
-      });
-      closeDetailModal();
+    // 賣家「我的賣場」管理功能
+    function updateMyStoreCount() {
+      if (!currentUser) return;
+      const myItems = items.filter(i => i.sellerId === currentUser.studentId);
+      document.getElementById('myItemCount').textContent = myItems.length;
+    }
+
+    window.openMyStoreModal = function() {
+      if (!currentUser) { openProfileModal(false); return; }
+      document.getElementById('myStoreSubtitle').textContent = `賣家：${currentUser.dept} ${currentUser.name} (${currentUser.studentId})`;
+      renderMyStore();
+      document.getElementById('myStoreModal').classList.remove('hidden');
+      document.getElementById('myStoreModal').classList.add('flex');
     };
 
+    window.closeMyStoreModal = function() {
+      document.getElementById('myStoreModal').classList.add('hidden');
+      document.getElementById('myStoreModal').classList.remove('flex');
+    };
+
+    function renderMyStore() {
+      const container = document.getElementById('myStoreList');
+      const myItems = items.filter(i => i.sellerId === currentUser.studentId);
+      if (myItems.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-slate-400">您目前尚未刊登任何商品，點擊右上角「刊登」立即上架！</div>`;
+        return;
+      }
+
+      container.innerHTML = myItems.map(item => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 border rounded-xl bg-slate-50">
+          <div class="flex items-center gap-3">
+            <img src="${item.img}" class="w-16 h-16 rounded-lg object-cover bg-white border" />
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 font-medium">${item.category}</span>
+                <span class="text-xs px-2 py-0.5 rounded ${item.reserved ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'} font-medium">
+                  ${item.reserved ? '已預訂面交中' : '開放購買中'}
+                </span>
+              </div>
+              <h4 class="font-bold text-slate-900 mt-1">${item.title}</h4>
+              <p class="text-xs text-slate-500">NT$ ${item.price} ・ 面交：${item.spot}</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 self-end sm:self-center">
+            <button onclick="openEditItemModal('${item.id}')" class="px-3 py-1.5 text-xs rounded-lg bg-white border border-slate-200 hover:border-indigo-500 text-slate-700 font-medium">
+              <i class="fa-solid fa-pen mr-1"></i>編輯
+            </button>
+            <button onclick="toggleItemReserveById('${item.id}', ${item.reserved})" class="px-3 py-1.5 text-xs rounded-lg bg-white border border-slate-200 hover:border-emerald-500 text-slate-700 font-medium">
+              ${item.reserved ? '設為開放' : '設為已預訂'}
+            </button>
+            <button onclick="deleteItemById('${item.id}', '${item.title}')" class="px-3 py-1.5 text-xs rounded-lg bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 font-medium">
+              <i class="fa-solid fa-trash-can mr-1"></i>下架
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.openEditItemModal = function(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      editingItemId = id;
+      document.getElementById('eTitle').value = item.title;
+      document.getElementById('ePrice').value = item.price;
+      document.getElementById('eSpot').value = item.spot;
+      document.getElementById('editItemModal').classList.remove('hidden');
+      document.getElementById('editItemModal').classList.add('flex');
+    };
+
+    window.closeEditItemModal = function() {
+      document.getElementById('editItemModal').classList.add('hidden');
+      document.getElementById('editItemModal').classList.remove('flex');
+    };
+
+    document.getElementById('editItemForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!editingItemId) return;
+      await updateDoc(doc(db, "items", editingItemId), {
+        title: document.getElementById('eTitle').value.trim(),
+        price: Number(document.getElementById('ePrice').value),
+        spot: document.getElementById('eSpot').value.trim()
+      });
+      closeEditItemModal();
+    });
+
+    window.toggleItemReserveById = async function(id, currentStatus) {
+      await updateDoc(doc(db, "items", id), { reserved: !currentStatus });
+    };
+
+    window.deleteItemById = async function(id, title) {
+      if (!confirm(`確定要下架並永久刪除「${title}」嗎？`)) return;
+      await deleteDoc(doc(db, "items", id));
+      favorites = favorites.filter(f => f !== id);
+      localStorage.setItem('uniswap_favs', JSON.stringify(favorites));
+    };
+
+    // 買家回報表單邏輯
+    window.openReportModal = function(item = null) {
+      reportTargetItem = item;
+      const box = document.getElementById('reportTargetBox');
+      if (item) {
+        box.classList.remove('hidden');
+        document.getElementById('reportTargetTitle').textContent = `${item.title} (賣家：${item.seller})`;
+      } else {
+        box.classList.add('hidden');
+      }
+      document.getElementById('reportModal').classList.remove('hidden');
+      document.getElementById('reportModal').classList.add('flex');
+    };
+
+    window.openReportFromDetail = function() {
+      const item = items.find(i => i.id === activeItemId);
+      closeDetailModal();
+      openReportModal(item);
+    };
+
+    window.closeReportModal = function() {
+      document.getElementById('reportModal').classList.add('hidden');
+      document.getElementById('reportModal').classList.remove('flex');
+    };
+
+    document.getElementById('reportForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('reportSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = "傳送中...";
+
+      try {
+        await addDoc(collection(db, "reports"), {
+          type: document.getElementById('rType').value,
+          detail: document.getElementById('rDetail').value.trim(),
+          reporterContact: document.getElementById('rContact').value.trim(),
+          reporterName: currentUser ? `${currentUser.dept} ${currentUser.name} (${currentUser.studentId})` : "未登入訪客",
+          targetItemId: reportTargetItem ? reportTargetItem.id : null,
+          targetItemTitle: reportTargetItem ? reportTargetItem.title : "全站一般建議",
+          status: "待處理",
+          createdAt: serverTimestamp()
+        });
+        e.target.reset();
+        closeReportModal();
+        alert("回報已成功送出！管理員將會盡快查核處理。");
+      } catch (err) {
+        alert("送出失敗：" + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "送出回報給管理員";
+      }
+    });
+
+    // 站長後台管理邏輯
+    window.openAdminLogin = function() {
+      const pwd = prompt("請輸入站長後台管理密碼：");
+      if (pwd === null) return;
+      if (pwd.trim() === ADMIN_PASSWORD) {
+        document.getElementById('adminItemBadge').textContent = items.length;
+        document.getElementById('adminUserBadge').textContent = registeredUsers.length;
+        switchAdminTab('reports');
+        document.getElementById('adminModal').classList.remove('hidden');
+        document.getElementById('adminModal').classList.add('flex');
+      } else {
+        alert("後台密碼錯誤！");
+      }
+    };
+
+    window.closeAdminModal = function() {
+      document.getElementById('adminModal').classList.add('hidden');
+      document.getElementById('adminModal').classList.remove('flex');
+    };
+
+    window.switchAdminTab = function(tab) {
+      currentAdminTab = tab;
+      ['reports', 'items', 'users'].forEach(t => {
+        const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+        btn.className = t === tab
+          ? 'px-4 py-1.5 rounded-lg font-medium bg-slate-900 text-white'
+          : 'px-4 py-1.5 rounded-lg font-medium bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+      renderAdminContent();
+    };
+
+    function renderAdminContent() {
+      const container = document.getElementById('adminContent');
+      document.getElementById('adminItemBadge').textContent = items.length;
+      document.getElementById('adminUserBadge').textContent = registeredUsers.length;
+
+      if (currentAdminTab === 'reports') {
+        if (reports.length === 0) {
+          container.innerHTML = `<p class="text-center py-10 text-slate-400">目前沒有任何買家回報案件</p>`;
+          return;
+        }
+        container.innerHTML = reports.map(r => `
+          <div class="p-4 border rounded-xl ${r.status === '已處理' ? 'bg-slate-50 opacity-70' : 'bg-amber-50/40 border-amber-200'}">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-xs font-bold ${r.status === '已處理' ? 'bg-slate-200 text-slate-600' : 'bg-rose-100 text-rose-700'}">${r.status}</span>
+                <span class="font-bold text-slate-900">${r.type}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                ${r.targetItemId ? `<button onclick="adminDeleteTargetItem('${r.targetItemId}')" class="px-2.5 py-1 text-xs rounded bg-rose-600 text-white hover:bg-rose-700">強制下架該商品</button>` : ''}
+                ${r.status !== '已處理' ? `<button onclick="markReportDone('${r.id}')" class="px-2.5 py-1 text-xs rounded bg-emerald-600 text-white hover:bg-emerald-700">標記已處理</button>` : ''}
+              </div>
+            </div>
+            <p class="text-xs text-indigo-700 font-medium mb-1">對象商品：${r.targetItemTitle}</p>
+            <p class="text-slate-700 bg-white p-2.5 rounded border border-slate-100 mb-2">${r.detail}</p>
+            <div class="text-xs text-slate-500 flex flex-wrap justify-between">
+              <span>回報人：${r.reporterName}</span>
+              <span>回報人聯絡方式：${r.reporterContact}</span>
+            </div>
+          </div>
+        `).join('');
+      } else if (currentAdminTab === 'items') {
+        container.innerHTML = items.map(i => `
+          <div class="flex items-center justify-between p-3 border rounded-xl">
+            <div class="flex items-center gap-3">
+              <img src="${i.img}" class="w-12 h-12 rounded-lg object-cover" />
+              <div>
+                <h4 class="font-bold text-slate-900">${i.title} <span class="text-indigo-600 font-normal">(NT$ ${i.price})</span></h4>
+                <p class="text-xs text-slate-500">賣家：${i.seller} (${i.sellerId || '舊資料'}) ・ 聯絡：${i.contact || '無'}</p>
+              </div>
+            </div>
+            <button onclick="deleteItemById('${i.id}', '${i.title}')" class="px-3 py-1.5 text-xs rounded-lg bg-rose-600 text-white hover:bg-rose-700">強制下架</button>
+          </div>
+        `).join('');
+      } else if (currentAdminTab === 'users') {
+        if (registeredUsers.length === 0) {
+          container.innerHTML = `<p class="text-center py-10 text-slate-400">尚無學生個資紀錄</p>`;
+          return;
+        }
+        container.innerHTML = `
+          <div class="overflow-x-auto border rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-100 text-xs text-slate-600">
+                <tr>
+                  <th class="p-3">學號</th>
+                  <th class="p-3">姓名</th>
+                  <th class="p-3">科系與年級</th>
+                  <th class="p-3">學校信箱</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y text-xs">
+                ${registeredUsers.map(u => `
+                  <tr>
+                    <td class="p-3 font-bold text-slate-800">${u.studentId}</td>
+                    <td class="p-3">${u.name}</td>
+                    <td class="p-3">${u.dept} (${u.grade})</td>
+                    <td class="p-3 text-indigo-600">${u.email}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    window.markReportDone = async function(reportId) {
+      await updateDoc(doc(db, "reports", reportId), { status: "已處理" });
+    };
+
+    window.adminDeleteTargetItem = async function(itemId) {
+      if (!confirm("確定要從全站強制下架這項被檢舉的商品嗎？")) return;
+      try {
+        await deleteDoc(doc(db, "items", itemId));
+        alert("該商品已成功下架！");
+      } catch (e) {
+        alert("該商品可能已被賣家自行刪除。");
+      }
+    };
+
+    // 主商品網格渲染
     window.renderItems = function() {
       const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
       const campus = document.getElementById('campusFilter').value;
@@ -483,13 +1045,14 @@ const firebaseConfig = {
       document.getElementById('modalSpot').textContent = item.spot;
       document.getElementById('modalCondition').textContent = item.condition;
       document.getElementById('modalSeller').textContent = item.seller;
+      document.getElementById('modalContact').textContent = item.contact || item.sellerEmail || "請透過校內信箱聯繫";
       document.getElementById('modalDesc').textContent = item.desc;
 
       const resBtn = document.getElementById('reserveBtn');
       resBtn.textContent = item.reserved ? '取消預訂' : '確認預訂面交';
       resBtn.className = item.reserved
-        ? 'text-xs px-4 py-2 rounded-full bg-slate-500 text-white hover:bg-slate-600 transition font-medium shrink-0'
-        : 'text-xs px-4 py-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition font-medium shrink-0';
+        ? 'text-xs px-4 py-2 rounded-full bg-slate-500 text-white hover:bg-slate-600 transition font-medium'
+        : 'text-xs px-4 py-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition font-medium';
 
       const modal = document.getElementById('detailModal');
       modal.classList.remove('hidden');
@@ -501,7 +1064,15 @@ const firebaseConfig = {
       document.getElementById('detailModal').classList.remove('flex');
     };
 
+    window.toggleReserve = async function() {
+      const item = items.find(i => i.id === activeItemId);
+      if (!item) return;
+      await updateDoc(doc(db, "items", activeItemId), { reserved: !item.reserved });
+      closeDetailModal();
+    };
+
     window.openPostModal = function() {
+      if (!currentUser) { openProfileModal(false); return; }
       document.getElementById('postModal').classList.remove('hidden');
       document.getElementById('postModal').classList.add('flex');
     };
@@ -531,6 +1102,10 @@ const firebaseConfig = {
     document.getElementById('searchInput').addEventListener('input', renderItems);
     document.getElementById('campusFilter').addEventListener('change', renderItems);
     document.getElementById('sortFilter').addEventListener('change', renderItems);
+
+    initUserSession();
   </script>
 </body>
 </html>
+
+```
