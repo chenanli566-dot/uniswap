@@ -1,39 +1,3 @@
-已為您將四項新功能完整整合進同一份單頁式 `index.html` 中，並直接保留了您專屬的 `uniswap-market-a52fa` Firebase 設定，貼上並部署至 GitHub 即可使用。
-
-### 本次新增的 4 項核心功能說明
-
-1. **首次進入強制填寫學生個資（`localStorage` 記憶 + 雲端名冊同步）**：
-* 任何人打開網站，若尚未填寫學生資料，會跳出無法關閉的「學生身分驗證與個資設定」**視窗，需填寫**學號、真實姓名、校園信箱（`.edu.tw`）、科系、年級並勾選交易規範才能進入市集。
-* 填寫完成後，資料會儲存在瀏覽器中（右上角可隨時點擊自己的名字修改個資），同時自動同步寫入 Firestore 的 `users` 集合供後台檢視。
-
-
-2. **「我的賣場」專屬商品管理面板**：
-* 點擊頂部導覽列的 **「我的賣場」**，系統會自動比對您登入的「學號」，列出所有由您刊登的商品。
-* 賣家無需重複輸入密碼，可直接一鍵**編輯價格/標題/地點**、切換「開放中 / 已預訂面交」**狀態，或直接**下架刪除自己的商品。
-
-
-3. **買家問題回報表單**：
-* 每個商品詳情視窗右下角新增 **「回報商品 / 交易問題」** 按鈕（頂部導覽列亦有快捷入口），可選擇回報類型（疑似詐騙/假帳號、違禁品、價格/物況不實、賣家失聯、平台建議）並填寫說明，資料會即時寫入 Firestore 的 `reports` 集合。
-
-
-4. **站長專屬「後台管理中心」**：
-* 點擊頂部導覽列右側的齒輪圖示（預設管理員密碼為 **`9999`**，可於程式碼第 381 行修改），即可開啟全站管理後台，包含三個分頁：
-* **買家回報處理**：檢視所有回報案件、回報人學號與聯絡資訊，可標記「已處理」或直接一鍵下架該違規商品。
-* **全站商品管理**：總覽全站所有上架物品、賣家學號與聯絡方式，隨時執行強制下架。
-* **註冊學生名冊**：檢視所有已完成個資填寫的學生學號、姓名、科系年級與信箱。
-
-
-
-
-
----
-
-### 更新步驟（1 分鐘上線）
-
-1. 打開 VS Code 中的 `index.html`，按 **`Ctrl + A`** 全選並刪除舊內容，貼上以下完整程式碼後按 **`Ctrl + S`** 存檔。
-2. 前往 GitHub 專案頁面（`[https://github.com/chenanli566-dot/uniswap](https://github.com/chenanli566-dot/uniswap)`），點擊 **`Add file` > `Upload files**`，將新版 `index.html` 拖曳進去覆蓋舊檔並按 **Commit changes**，等待約 1 分鐘重新整理公開網址即可生效。
-
-```html
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -61,7 +25,7 @@
             <h1 class="font-bold text-lg text-slate-900 leading-tight">UniSwap 校園市集</h1>
             <span id="cloudStatus" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium">連線中...</span>
           </div>
-          <p class="text-xs text-slate-500 hidden md:block">學生實名認證．校內安心面交</p>
+          <p class="text-xs text-slate-500 hidden md:block">AI 物況檢測．校內安心面交</p>
         </div>
       </div>
 
@@ -76,32 +40,27 @@
 
       <!-- 右側功能按鈕列 -->
       <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-        <!-- 目前登入學生資訊 -->
         <button onclick="openProfileModal(true)" id="userProfileBtn" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 transition" title="檢視或修改個人資料">
           <i class="fa-solid fa-id-card text-indigo-600"></i>
           <span id="headerUserName">未登入</span>
         </button>
 
-        <!-- 我的賣場（管理自己商品） -->
         <button onclick="openMyStoreModal()" class="relative px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition flex items-center gap-1.5" title="管理我刊登的商品">
           <i class="fa-solid fa-store text-indigo-600"></i>
           <span class="hidden md:inline">我的賣場</span>
           <span id="myItemCount" class="bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
         </button>
 
-        <!-- 我的收藏 -->
         <button onclick="toggleFavDrawer()" class="relative p-2.5 text-slate-600 hover:bg-slate-100 rounded-full transition" title="我的收藏">
           <i class="fa-regular fa-heart text-lg"></i>
           <span id="favCount" class="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center">0</span>
         </button>
 
-        <!-- 刊登按鈕 -->
         <button onclick="openPostModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 rounded-full shadow-sm transition flex items-center gap-1.5">
           <i class="fa-solid fa-plus"></i>
           <span>刊登</span>
         </button>
 
-        <!-- 後台管理入口 -->
         <button onclick="openAdminLogin()" class="p-2.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition" title="站長後台管理">
           <i class="fa-solid fa-shield-halved text-base"></i>
         </button>
@@ -215,15 +174,20 @@
     </div>
   </div>
 
-  <!-- 2. 商品詳情與買家回報入口 Modal -->
+  <!-- 2. 商品詳情與 AI 檢測報告 Modal -->
   <div id="detailModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-        <span id="modalBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600">分類</span>
+        <div class="flex items-center gap-2">
+          <span id="modalBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600">分類</span>
+          <span id="modalAiBadge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AI 物況已驗證
+          </span>
+        </div>
         <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
       </div>
 
-      <div class="p-6 overflow-y-auto space-y-5">
+      <div class="p-6 overflow-y-auto space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <img id="modalImg" src="" alt="" class="w-full h-56 object-cover rounded-xl bg-slate-100" />
           <div class="flex flex-col justify-between">
@@ -240,6 +204,17 @@
             </div>
             <p id="modalDesc" class="text-sm text-slate-500 mt-3 border-t pt-3">商品描述</p>
           </div>
+        </div>
+
+        <!-- AI 智慧檢測報告區塊（若有檢測紀錄則顯示） -->
+        <div id="modalAiReportBox" class="hidden bg-gradient-to-r from-indigo-50 to-emerald-50 rounded-xl p-4 border border-indigo-100">
+          <div class="flex items-center justify-between mb-1.5">
+            <h4 class="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-robot text-indigo-600"></i>AI 視覺完整度與配件檢測報告
+            </h4>
+            <span id="modalAiScore" class="text-xs font-bold px-2 py-0.5 rounded bg-white text-emerald-700 shadow-sm">完整度：--</span>
+          </div>
+          <p id="modalAiSummary" class="text-xs text-slate-700 leading-relaxed whitespace-pre-line"></p>
         </div>
 
         <!-- 互動操作列 -->
@@ -288,7 +263,7 @@
         </div>
 
         <div>
-          <label class="block font-medium text-slate-700 mb-1">您的聯絡方式（LINE / 手機，方便管理員回覆）*</label>
+          <label class="block font-medium text-slate-700 mb-1">您的聯絡方式（LINE / 手機）*</label>
           <input id="rContact" required type="text" placeholder="例如：LINE ID: chen123" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
         </div>
 
@@ -307,10 +282,7 @@
         </div>
         <button onclick="closeMyStoreModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
       </div>
-
-      <div id="myStoreList" class="flex-1 overflow-y-auto py-4 space-y-3">
-        <!-- 動態載入該學號刊登的商品 -->
-      </div>
+      <div id="myStoreList" class="flex-1 overflow-y-auto py-4 space-y-3"></div>
     </div>
   </div>
 
@@ -353,7 +325,6 @@
         <button onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
       </div>
 
-      <!-- 後台分頁按鈕 -->
       <div class="flex gap-2 border-b py-3 text-sm">
         <button onclick="switchAdminTab('reports')" id="tabReports" class="px-4 py-1.5 rounded-lg font-medium bg-slate-900 text-white">
           買家回報 (<span id="adminReportBadge">0</span>)
@@ -366,16 +337,13 @@
         </button>
       </div>
 
-      <!-- 後台內容區 -->
-      <div id="adminContent" class="flex-1 overflow-y-auto py-4 space-y-3 text-sm">
-        <!-- 動態渲染 -->
-      </div>
+      <div id="adminContent" class="flex-1 overflow-y-auto py-4 space-y-3 text-sm"></div>
     </div>
   </div>
 
-  <!-- 刊登商品 Modal -->
+  <!-- 6. 刊登商品 Modal（整合 AI 完整度與配件檢測） -->
   <div id="postModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-bold text-slate-900">刊登校園二手物</h2>
         <button onclick="closePostModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
@@ -387,20 +355,45 @@
         </div>
 
         <div>
-          <label class="block font-medium text-slate-700 mb-1">商品實拍照片</label>
+          <label class="block font-medium text-slate-700 mb-1">1. 上傳商品實拍照片 *</label>
           <div class="border-2 border-dashed border-slate-300 rounded-xl p-3 text-center hover:border-indigo-500 transition cursor-pointer relative" onclick="document.getElementById('pImageFile').click()">
             <input id="pImageFile" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
-            <img id="imagePreview" src="" class="hidden w-full h-36 object-cover rounded-lg mb-2" />
+            <img id="imagePreview" src="" class="hidden w-full h-40 object-cover rounded-lg mb-2" />
             <div id="uploadPlaceholder" class="py-4 text-slate-500">
               <i class="fa-solid fa-camera text-2xl text-indigo-500 mb-1"></i>
-              <p class="text-xs">點擊選擇手機相簿或電腦照片（自動壓縮上傳）</p>
+              <p class="text-xs">點擊選擇手機相簿或電腦照片（盡量將主體與配件一起拍入）</p>
             </div>
           </div>
         </div>
 
         <div>
-          <label class="block font-medium text-slate-700 mb-1">商品名稱 *</label>
-          <input id="pTitle" required type="text" placeholder="例如：電路學原文書 / 宿舍檯燈" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+          <label class="block font-medium text-slate-700 mb-1">2. 商品名稱（供 AI 比對配件完整度）*</label>
+          <input id="pTitle" required type="text" placeholder="例如：Casio fx-991ES 工程計算機 / 聲寶小冰箱" class="w-full px-3 py-2 border rounded-lg outline-none focus:border-indigo-500" />
+        </div>
+
+        <!-- AI 智慧辨識區塊 -->
+        <div class="bg-gradient-to-r from-indigo-50 via-purple-50 to-emerald-50 p-3.5 rounded-xl border border-indigo-200">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-indigo-950 text-xs flex items-center gap-1.5">
+                <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>AI 辨識商品完整度與配件
+              </h4>
+              <p class="text-[11px] text-slate-600 mt-0.5">上傳照片並填寫名稱後，讓 AI 自動檢查外觀與配件是否齊全</p>
+            </div>
+            <button type="button" id="aiAnalyzeBtn" onclick="runAiInspection()" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
+              <i class="fa-solid fa-magnifying-glass-chart"></i>
+              <span>AI 檢測</span>
+            </button>
+          </div>
+
+          <!-- AI 分析結果顯示框 -->
+          <div id="aiResultBox" class="hidden mt-3 pt-2.5 border-t border-indigo-200/70 text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-emerald-700" id="aiScoreTag">完整度評估：--</span>
+              <span class="text-[11px] text-indigo-600">已自動帶入下方說明</span>
+            </div>
+            <p id="aiResultText" class="text-slate-700 bg-white/80 p-2.5 rounded-lg border border-indigo-100 leading-relaxed whitespace-pre-line"></p>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -480,7 +473,7 @@
     </div>
   </div>
 
-  <!-- Firebase 邏輯腳本 -->
+  <!-- Firebase 與 Gemini AI 邏輯腳本 -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getFirestore, collection, addDoc, setDoc, onSnapshot, doc, updateDoc, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -495,7 +488,12 @@
       measurementId: "G-0TJGLEL7SF"
     };
 
-    // 站長後台密碼（可自行修改）
+    // =========================================================================
+    // 【請在這裡貼上您的 Google Gemini API Key（從 Google AI Studio 免費取得）】
+    // =========================================================================
+    const GEMINI_API_KEY = "AQ.Ab8RN6INCkyVZUs48YzIbK-GaqKJwXsfvszGLGXs4TRtW1PiFQ";
+
+    // 站長後台密碼
     const ADMIN_PASSWORD = "9999";
 
     const app = initializeApp(firebaseConfig);
@@ -512,8 +510,9 @@
     let reportTargetItem = null;
     let currentAdminTab = 'reports';
     let compressedBase64Image = "";
+    let currentAiReport = null; // 儲存本次刊登的 AI 檢測結果
 
-    // 初始化檢查使用者是否已填寫學生個資
+    // 初始化學生登入狀態
     function initUserSession() {
       if (!currentUser) {
         openProfileModal(false);
@@ -564,13 +563,10 @@
         grade: document.getElementById('uGrade').value,
         updatedAt: serverTimestamp()
       };
-
       currentUser = userData;
       localStorage.setItem('uniswap_user', JSON.stringify(userData));
       updateHeaderUserUI();
       closeProfileModal();
-
-      // 同步儲存至雲端學生名冊供後台查閱
       try {
         await setDoc(doc(db, "users", studentId), userData, { merge: true });
       } catch (err) {
@@ -578,7 +574,7 @@
       }
     });
 
-    // 即時監聽雲端商品
+    // 即時監聽雲端資料
     onSnapshot(query(collection(db, "items"), orderBy("createdAt", "desc")), (snapshot) => {
       items = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       const badge = document.getElementById('cloudStatus');
@@ -591,7 +587,6 @@
       if (!document.getElementById('adminModal').classList.contains('hidden')) renderAdminContent();
     });
 
-    // 即時監聽買家回報與學生名冊（供後台使用）
     onSnapshot(query(collection(db, "reports"), orderBy("createdAt", "desc")), (snapshot) => {
       reports = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       document.getElementById('adminReportBadge').textContent = reports.filter(r => r.status !== '已處理').length;
@@ -613,31 +608,114 @@
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement('canvas');
-          const maxWidth = 600;
+          const maxWidth = 650;
           const scale = Math.min(1, maxWidth / img.width);
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          compressedBase64Image = canvas.toDataURL('image/jpeg', 0.72);
+          compressedBase64Image = canvas.toDataURL('image/jpeg', 0.75);
 
           const preview = document.getElementById('imagePreview');
           preview.src = compressedBase64Image;
           preview.classList.remove('hidden');
           document.getElementById('uploadPlaceholder').classList.add('hidden');
+          // 更換圖片時重置舊的 AI 檢測結果
+          currentAiReport = null;
+          document.getElementById('aiResultBox').classList.add('hidden');
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     };
 
-    // 刊登商品（自動帶入登入者學號與科系姓名）
-    document.getElementById('postForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!currentUser) {
-        openProfileModal(false);
+    // =========================================================================
+    // 核心功能：呼叫 Google Gemini 視覺模型分析商品完整度與配件是否齊全
+    // =========================================================================
+    window.runAiInspection = async function() {
+      const title = document.getElementById('pTitle').value.trim();
+      if (!compressedBase64Image) {
+        alert("請先上傳一張商品實拍照片，AI 才能進行視覺辨識喔！");
         return;
       }
+      if (!title) {
+        alert("請先輸入商品名稱，讓 AI 比對該物品應有的標準配件！");
+        document.getElementById('pTitle').focus();
+        return;
+      }
+      if (!GEMINI_API_KEY || GEMINI_API_KEY.includes("請貼上")) {
+        alert("尚未設定 GEMINI_API_KEY！請先至 Google AI Studio 取得免費金鑰並填入程式碼中。");
+        return;
+      }
+
+      const btn = document.getElementById('aiAnalyzeBtn');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>辨識中...</span>`;
+
+      try {
+        // 取出純 Base64 字串（移除 data:image/jpeg;base64, 前綴）
+        const base64Data = compressedBase64Image.split(',')[1];
+
+        const promptText = `你是一位專業的大學校園二手物品鑑定助手。賣家準備上架的商品名稱為：「${title}」。
+請仔細觀察這張實拍照片，並以繁體中文簡潔條列回答以下四點（總字數控制在 160 字以內，語氣客觀友善）：
+1. 【外觀完整度】：評估主體是否有明顯破損、刮痕、缺角或髒污（並給出 1~10 分的完整度評分，例如 9/10）。
+2. 【配件齊全度】：根據此類商品的常見標準配件（如滑蓋、充電器、線材、盒裝、書皮等），指出照片中已看到哪些配件，以及可能缺少或未拍到的配件。
+3. 【功能與面交提醒】：提醒買家面交時應現場測試的功能重點。
+4. 【綜合評級】：最後一行請固定輸出格式「評級：X/10（簡短結論）」。`;
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: "image/jpeg", data: base64Data } }
+              ]
+            }]
+          })
+        });
+
+        const data = await response.json();
+        if (data.error) {
+          throw new Error(data.error.message);
+        }
+
+        const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "無法解析圖片內容，請嘗試拍攝更清晰的照片。";
+        
+        // 擷取評分標籤
+        const scoreMatch = aiText.match(/(\d+\s*\/\s*10)/);
+        const scoreLabel = scoreMatch ? `完整度：${scoreMatch[1].replace(/\s/g, '')}` : "AI 已完成檢測";
+
+        currentAiReport = {
+          score: scoreLabel,
+          summary: aiText.trim()
+        };
+
+        document.getElementById('aiScoreTag').textContent = scoreLabel;
+        document.getElementById('aiResultText').textContent = aiText.trim();
+        document.getElementById('aiResultBox').classList.remove('hidden');
+
+        // 若賣家尚未填寫補充說明，自動將重點帶入補充說明欄位方便編輯
+        const descInput = document.getElementById('pDesc');
+        if (!descInput.value.trim()) {
+          descInput.value = `【AI 物況檢測 ${scoreLabel}】已通過照片外觀與配件初步檢視，歡迎校內面交現場確認。`;
+        }
+
+      } catch (err) {
+        alert("AI 辨識發生錯誤：" + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    };
+
+    // 刊登商品
+    document.getElementById('postForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) { openProfileModal(false); return; }
+
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = true;
       submitBtn.textContent = "正在上架...";
@@ -656,14 +734,17 @@
           sellerEmail: currentUser.email,
           desc: document.getElementById('pDesc').value || "歡迎聯絡約校內面交！",
           img: compressedBase64Image || "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=600&q=80",
+          aiReport: currentAiReport, // 連同 AI 檢測報告一併存入雲端
           reserved: false,
           createdAt: serverTimestamp()
         });
 
         e.target.reset();
         compressedBase64Image = "";
+        currentAiReport = null;
         document.getElementById('imagePreview').classList.add('hidden');
         document.getElementById('uploadPlaceholder').classList.remove('hidden');
+        document.getElementById('aiResultBox').classList.add('hidden');
         closePostModal();
       } catch (err) {
         alert("上架失敗：" + err.message);
@@ -673,7 +754,7 @@
       }
     });
 
-    // 賣家「我的賣場」管理功能
+    // 我的賣場功能
     function updateMyStoreCount() {
       if (!currentUser) return;
       const myItems = items.filter(i => i.sellerId === currentUser.studentId);
@@ -770,7 +851,7 @@
       localStorage.setItem('uniswap_favs', JSON.stringify(favorites));
     };
 
-    // 買家回報表單邏輯
+    // 買家回報表單
     window.openReportModal = function(item = null) {
       reportTargetItem = item;
       const box = document.getElementById('reportTargetBox');
@@ -823,7 +904,7 @@
       }
     });
 
-    // 站長後台管理邏輯
+    // 站長後台管理
     window.openAdminLogin = function() {
       const pwd = prompt("請輸入站長後台管理密碼：");
       if (pwd === null) return;
@@ -943,7 +1024,7 @@
       }
     };
 
-    // 主商品網格渲染
+    // 主商品網格渲染（若有 AI 檢測結果則顯示 AI 徽章）
     window.renderItems = function() {
       const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
       const campus = document.getElementById('campusFilter').value;
@@ -973,11 +1054,15 @@
       grid.innerHTML = filtered.map(item => {
         const isFav = favorites.includes(item.id);
         const priceLabel = item.price === 0 ? '<span class="text-emerald-600">免費贈送 / 換物</span>' : `NT$ ${item.price.toLocaleString()}`;
+        const aiBadgeHtml = item.aiReport
+          ? `<span class="absolute bottom-2.5 left-2.5 bg-emerald-600/95 text-white text-[11px] font-medium px-2 py-0.5 rounded-md shadow flex items-center gap-1"><i class="fa-solid fa-wand-magic-sparkles"></i>${item.aiReport.score}</span>`
+          : '';
         return `
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
             <div class="relative h-44 bg-slate-100 cursor-pointer" onclick="openDetailModal('${item.id}')">
               <img src="${item.img}" alt="${item.title}" class="w-full h-full object-cover" />
               <span class="absolute top-3 left-3 bg-white/90 backdrop-blur text-slate-700 text-xs font-medium px-2.5 py-1 rounded-full shadow-sm">${item.category}</span>
+              ${aiBadgeHtml}
               ${item.reserved ? '<span class="absolute inset-0 bg-black/50 text-white font-bold flex items-center justify-center text-sm">已預訂面交中</span>' : ''}
               <button onclick="event.stopPropagation(); toggleFavorite('${item.id}')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center shadow-sm hover:scale-105 transition">
                 <i class="${isFav ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart text-slate-600'}"></i>
@@ -1048,6 +1133,19 @@
       document.getElementById('modalContact').textContent = item.contact || item.sellerEmail || "請透過校內信箱聯繫";
       document.getElementById('modalDesc').textContent = item.desc;
 
+      // 顯示或隱藏 AI 檢測報告區塊
+      const aiBadge = document.getElementById('modalAiBadge');
+      const aiBox = document.getElementById('modalAiReportBox');
+      if (item.aiReport && item.aiReport.summary) {
+        aiBadge.classList.remove('hidden');
+        aiBox.classList.remove('hidden');
+        document.getElementById('modalAiScore').textContent = item.aiReport.score || "AI 已檢測";
+        document.getElementById('modalAiSummary').textContent = item.aiReport.summary;
+      } else {
+        aiBadge.classList.add('hidden');
+        aiBox.classList.add('hidden');
+      }
+
       const resBtn = document.getElementById('reserveBtn');
       resBtn.textContent = item.reserved ? '取消預訂' : '確認預訂面交';
       resBtn.className = item.reserved
@@ -1107,5 +1205,3 @@
   </script>
 </body>
 </html>
-
-```
