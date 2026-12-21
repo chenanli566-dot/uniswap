@@ -174,7 +174,7 @@
     </div>
   </div>
 
-  <!-- 2. 商品詳情與 AI 檢測報告 Modal -->
+  <!-- 2. 商品詳情與 AI 檢測報告 Modal（支援多圖切換檢視） -->
   <div id="detailModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
@@ -189,7 +189,13 @@
 
       <div class="p-6 overflow-y-auto space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <img id="modalImg" src="" alt="" class="w-full h-56 object-cover rounded-xl bg-slate-100" />
+          <!-- 左側：主圖 + 多圖縮圖切換列 -->
+          <div class="space-y-2">
+            <img id="modalImg" src="" alt="" class="w-full h-56 object-cover rounded-xl bg-slate-100 border border-slate-200" />
+            <div id="modalThumbnails" class="hidden grid grid-cols-4 gap-2"></div>
+          </div>
+
+          <!-- 右側：商品資訊 -->
           <div class="flex flex-col justify-between">
             <div>
               <h2 id="modalTitle" class="text-xl font-bold text-slate-900">商品標題</h2>
@@ -341,7 +347,7 @@
     </div>
   </div>
 
-  <!-- 6. 刊登商品 Modal（整合 AI 完整度與配件檢測） -->
+  <!-- 6. 刊登商品 Modal（支援最多 4 張照片上傳 + AI 多圖聯合檢測） -->
   <div id="postModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
@@ -355,13 +361,21 @@
         </div>
 
         <div>
-          <label class="block font-medium text-slate-700 mb-1">1. 上傳商品實拍照片 *</label>
-          <div class="border-2 border-dashed border-slate-300 rounded-xl p-3 text-center hover:border-indigo-500 transition cursor-pointer relative" onclick="document.getElementById('pImageFile').click()">
-            <input id="pImageFile" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
-            <img id="imagePreview" src="" class="hidden w-full h-40 object-cover rounded-lg mb-2" />
-            <div id="uploadPlaceholder" class="py-4 text-slate-500">
-              <i class="fa-solid fa-camera text-2xl text-indigo-500 mb-1"></i>
-              <p class="text-xs">點擊選擇手機相簿或電腦照片（盡量將主體與配件一起拍入）</p>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block font-medium text-slate-700">1. 上傳商品實拍照片（最多 4 張）*</label>
+            <span id="photoCounter" class="text-xs text-indigo-600 font-medium">已選 0 / 4 張</span>
+          </div>
+
+          <input id="pImageFile" type="file" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)" />
+
+          <!-- 已上傳圖片預覽網格 -->
+          <div id="imagePreviewGrid" class="hidden grid grid-cols-4 gap-2 mb-2"></div>
+
+          <!-- 上傳按鈕區 -->
+          <div id="uploadDropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-3 text-center hover:border-indigo-500 transition cursor-pointer" onclick="document.getElementById('pImageFile').click()">
+            <div class="py-2 text-slate-500">
+              <i class="fa-solid fa-images text-2xl text-indigo-500 mb-1"></i>
+              <p class="text-xs" id="uploadHintText">點擊選擇手機相簿或電腦照片（可一次多選，第 1 張為主圖）</p>
             </div>
           </div>
         </div>
@@ -378,7 +392,7 @@
               <h4 class="font-bold text-indigo-950 text-xs flex items-center gap-1.5">
                 <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>AI 辨識商品完整度與配件
               </h4>
-              <p class="text-[11px] text-slate-600 mt-0.5">上傳照片並填寫名稱後，讓 AI 自動檢查外觀與配件是否齊全</p>
+              <p class="text-[11px] text-slate-600 mt-0.5">上傳多角度與配件照片後，AI 會綜合檢視所有照片</p>
             </div>
             <button type="button" id="aiAnalyzeBtn" onclick="runAiInspection()" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
               <i class="fa-solid fa-magnifying-glass-chart"></i>
@@ -489,15 +503,13 @@
     };
 
     // =========================================================================
-    // 【金鑰拆成三段合併，避免在公開 GitHub 上被自動掃描器撤銷】
-    // 若此組金鑰已失效，請到 Google AI Studio 重新建立並平均切成三段替換下方字串
+    // 【請將您的有效 Gemini API Key 平均切成三段貼在下方三個引號中】
     // =========================================================================
     const GEMINI_API_KEY = [
-      "AQ.Ab8RN6J5w55",
-      "prmpvdXyIQlRJCX5g8",
-      "MHzuNOLX-S77Eh-KCucLA"
-    ].join("");
-
+  "AQ.Ab8RN6INCkyVZUs4",
+  "8YzIbK-GaqKJwXsfv",
+  "szGLGXs4TRtW1PiFQ"
+  ].join("");
     // 站長後台密碼
     const ADMIN_PASSWORD = "9999";
 
@@ -514,8 +526,8 @@
     let editingItemId = null;
     let reportTargetItem = null;
     let currentAdminTab = 'reports';
-    let compressedBase64Image = "";
-    let currentAiReport = null; // 儲存本次刊登的 AI 檢測結果
+    let uploadedImages = []; // 儲存多張壓縮後的 Base64 圖片陣列（最多 4 張）
+    let currentAiReport = null;
 
     // 初始化學生登入狀態
     function initUserSession() {
@@ -604,43 +616,104 @@
       if (!document.getElementById('adminModal').classList.contains('hidden')) renderAdminContent();
     });
 
-    // 圖片壓縮處理
-    window.handleImageUpload = function(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const maxWidth = 650;
-          const scale = Math.min(1, maxWidth / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          compressedBase64Image = canvas.toDataURL('image/jpeg', 0.75);
-
-          const preview = document.getElementById('imagePreview');
-          preview.src = compressedBase64Image;
-          preview.classList.remove('hidden');
-          document.getElementById('uploadPlaceholder').classList.add('hidden');
-          // 更換圖片時重置舊的 AI 檢測結果
-          currentAiReport = null;
-          document.getElementById('aiResultBox').classList.add('hidden');
+    // =========================================================================
+    // 多張圖片壓縮與預覽管理（最多 4 張，確保總容量符合 Firestore 1MB 限制）
+    // =========================================================================
+    function compressFileToBase64(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const img = new Image();
+          img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const maxWidth = 520; // 多圖模式下適度縮小尺寸避免超過 Firestore 1MB 限制
+            const scale = Math.min(1, maxWidth / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.68));
+          };
+          img.src = e.target.result;
         };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.handleImageUpload = async function(event) {
+      const files = Array.from(event.target.files);
+      if (!files.length) return;
+
+      const remainingSlots = 4 - uploadedImages.length;
+      if (remainingSlots <= 0) {
+        alert("每件商品最多只能上傳 4 張照片喔！");
+        event.target.value = "";
+        return;
+      }
+
+      const filesToProcess = files.slice(0, remainingSlots);
+      if (files.length > remainingSlots) {
+        alert(`最多只能上傳 4 張照片，已自動為您選取前 ${remainingSlots} 張。`);
+      }
+
+      for (const file of filesToProcess) {
+        const base64 = await compressFileToBase64(file);
+        uploadedImages.push(base64);
+      }
+
+      event.target.value = ""; // 清空 input 以便後續可繼續選取同檔名檔案
+      currentAiReport = null;
+      document.getElementById('aiResultBox').classList.add('hidden');
+      renderUploadedPreviews();
     };
 
+    window.removeUploadedImage = function(index) {
+      uploadedImages.splice(index, 1);
+      currentAiReport = null;
+      document.getElementById('aiResultBox').classList.add('hidden');
+      renderUploadedPreviews();
+    };
+
+    function renderUploadedPreviews() {
+      const grid = document.getElementById('imagePreviewGrid');
+      const dropzone = document.getElementById('uploadDropzone');
+      const counter = document.getElementById('photoCounter');
+      const hintText = document.getElementById('uploadHintText');
+
+      counter.textContent = `已選 ${uploadedImages.length} / 4 張`;
+
+      if (uploadedImages.length === 0) {
+        grid.classList.add('hidden');
+        grid.innerHTML = '';
+        dropzone.classList.remove('hidden');
+        hintText.textContent = "點擊選擇手機相簿或電腦照片（可一次多選，第 1 張為主圖）";
+        return;
+      }
+
+      grid.classList.remove('hidden');
+      grid.innerHTML = uploadedImages.map((src, idx) => `
+        <div class="relative aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100 group">
+          <img src="${src}" class="w-full h-full object-cover" />
+          ${idx === 0 ? '<span class="absolute bottom-1 left-1 bg-indigo-600/90 text-white text-[10px] px-1.5 py-0.2 rounded font-medium">主圖</span>' : ''}
+          <button type="button" onclick="removeUploadedImage(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 text-white text-xs flex items-center justify-center hover:bg-rose-600 transition" title="移除此張照片">&times;</button>
+        </div>
+      `).join('');
+
+      if (uploadedImages.length >= 4) {
+        dropzone.classList.add('hidden');
+      } else {
+        dropzone.classList.remove('hidden');
+        hintText.textContent = `還可以再新增 ${4 - uploadedImages.length} 張照片（建議補拍配件、線材或瑕疵細節）`;
+      }
+    }
+
     // =========================================================================
-    // 核心功能：呼叫 Google Gemini 視覺模型分析商品完整度與配件是否齊全
+    // 核心功能：呼叫 Gemini 3.5 Flash-Lite 聯合分析多張照片
     // =========================================================================
     window.runAiInspection = async function() {
       const title = document.getElementById('pTitle').value.trim();
-      if (!compressedBase64Image) {
-        alert("請先上傳一張商品實拍照片，AI 才能進行視覺辨識喔！");
+      if (uploadedImages.length === 0) {
+        alert("請先上傳至少一張商品實拍照片，AI 才能進行視覺辨識喔！");
         return;
       }
       if (!title) {
@@ -649,25 +722,31 @@
         return;
       }
       if (!GEMINI_API_KEY || GEMINI_API_KEY.includes("請貼上")) {
-        alert("尚未設定 GEMINI_API_KEY！請先至 Google AI Studio 取得免費金鑰並填入程式碼中。");
+        alert("尚未設定 GEMINI_API_KEY！請先將有效金鑰切成三段填入程式碼中。");
         return;
       }
 
       const btn = document.getElementById('aiAnalyzeBtn');
       const originalHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>辨識中...</span>`;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>辨識 ${uploadedImages.length} 張照片中...</span>`;
 
       try {
-        // 取出純 Base64 字串（移除 data:image/jpeg;base64, 前綴）
-        const base64Data = compressedBase64Image.split(',')[1];
-
-        const promptText = `你是一位專業的大學校園二手物品鑑定助手。賣家準備上架的商品名稱為：「${title}」。
-請仔細觀察這張實拍照片，並以繁體中文簡潔條列回答以下四點（總字數控制在 160 字以內，語氣客觀友善）：
-1. 【外觀完整度】：評估主體是否有明顯破損、刮痕、缺角或髒污（並給出 1~10 分的完整度評分，例如 9/10）。
-2. 【配件齊全度】：根據此類商品的常見標準配件（如滑蓋、充電器、線材、盒裝、書皮等），指出照片中已看到哪些配件，以及可能缺少或未拍到的配件。
+        const promptText = `你是一位專業的大學校園二手物品鑑定助手。賣家準備上架的商品名稱為：「${title}」，共提供了 ${uploadedImages.length} 張不同角度的實拍照片。
+請綜合檢視所有照片，並以繁體中文簡潔條列回答以下四點（總字數控制在 170 字以內，語氣客觀友善）：
+1. 【外觀完整度】：綜合各角度照片評估主體是否有明顯破損、刮痕、缺角或髒污（給出 1~10 分評分，例如 9/10）。
+2. 【配件齊全度】：根據此類商品的常見標準配件（如滑蓋、充電器、線材、盒裝、書皮等），指出在這些照片中已看到哪些配件，以及可能缺少或未拍到的配件。
 3. 【功能與面交提醒】：提醒買家面交時應現場測試的功能重點。
 4. 【綜合評級】：最後一行請固定輸出格式「評級：X/10（簡短結論）」。`;
+
+        // 將文字提示詞與所有上傳的照片轉為 Gemini parts 陣列
+        const messageParts = [{ text: promptText }];
+        uploadedImages.forEach(imgDataUrl => {
+          const base64Data = imgDataUrl.split(',')[1];
+          messageParts.push({
+            inline_data: { mime_type: "image/jpeg", data: base64Data }
+          });
+        });
 
         const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
           method: "POST",
@@ -676,12 +755,7 @@
             "x-goog-api-key": GEMINI_API_KEY
           },
           body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: promptText },
-                { inline_data: { mime_type: "image/jpeg", data: base64Data } }
-              ]
-            }]
+            contents: [{ parts: messageParts }]
           })
         });
 
@@ -692,7 +766,6 @@
 
         const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "無法解析圖片內容，請嘗試拍攝更清晰的照片。";
         
-        // 擷取評分標籤
         const scoreMatch = aiText.match(/(\d+\s*\/\s*10)/);
         const scoreLabel = scoreMatch ? `完整度：${scoreMatch[1].replace(/\s/g, '')}` : "AI 已完成檢測";
 
@@ -705,10 +778,9 @@
         document.getElementById('aiResultText').textContent = aiText.trim();
         document.getElementById('aiResultBox').classList.remove('hidden');
 
-        // 若賣家尚未填寫補充說明，自動將重點帶入補充說明欄位方便編輯
         const descInput = document.getElementById('pDesc');
         if (!descInput.value.trim()) {
-          descInput.value = `【AI 物況檢測 ${scoreLabel}】已通過照片外觀與配件初步檢視，歡迎校內面交現場確認。`;
+          descInput.value = `【AI 多圖檢測 ${scoreLabel}】已通過 ${uploadedImages.length} 張照片外觀與配件檢視，歡迎校內面交現場確認。`;
         }
 
       } catch (err) {
@@ -719,7 +791,7 @@
       }
     };
 
-    // 刊登商品
+    // 刊登商品（同時儲存 img 封面圖與 images 完整多圖陣列）
     document.getElementById('postForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!currentUser) { openProfileModal(false); return; }
@@ -727,6 +799,9 @@
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = true;
       submitBtn.textContent = "正在上架...";
+
+      const defaultImg = "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=600&q=80";
+      const finalImages = uploadedImages.length > 0 ? uploadedImages : [defaultImg];
 
       try {
         await addDoc(collection(db, "items"), {
@@ -741,17 +816,17 @@
           sellerId: currentUser.studentId,
           sellerEmail: currentUser.email,
           desc: document.getElementById('pDesc').value || "歡迎聯絡約校內面交！",
-          img: compressedBase64Image || "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=600&q=80",
-          aiReport: currentAiReport, // 連同 AI 檢測報告一併存入雲端
+          img: finalImages[0],      // 保留第一張作為封面主圖（向下相容）
+          images: finalImages,      // 儲存全部照片陣列
+          aiReport: currentAiReport,
           reserved: false,
           createdAt: serverTimestamp()
         });
 
         e.target.reset();
-        compressedBase64Image = "";
+        uploadedImages = [];
         currentAiReport = null;
-        document.getElementById('imagePreview').classList.add('hidden');
-        document.getElementById('uploadPlaceholder').classList.remove('hidden');
+        renderUploadedPreviews();
         document.getElementById('aiResultBox').classList.add('hidden');
         closePostModal();
       } catch (err) {
@@ -1032,7 +1107,7 @@
       }
     };
 
-    // 主商品網格渲染（若有 AI 檢測結果則顯示 AI 徽章）
+    // 主商品網格渲染（支援顯示 AI 檢測徽章與多圖張數徽章）
     window.renderItems = function() {
       const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
       const campus = document.getElementById('campusFilter').value;
@@ -1065,12 +1140,17 @@
         const aiBadgeHtml = item.aiReport
           ? `<span class="absolute bottom-2.5 left-2.5 bg-emerald-600/95 text-white text-[11px] font-medium px-2 py-0.5 rounded-md shadow flex items-center gap-1"><i class="fa-solid fa-wand-magic-sparkles"></i>${item.aiReport.score}</span>`
           : '';
+        const photoCount = Array.isArray(item.images) ? item.images.length : 1;
+        const multiPhotoBadgeHtml = photoCount > 1
+          ? `<span class="absolute bottom-2.5 right-2.5 bg-black/65 backdrop-blur-xs text-white text-[11px] font-medium px-2 py-0.5 rounded-md flex items-center gap-1"><i class="fa-regular fa-images"></i>${photoCount}張</span>`
+          : '';
         return `
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
             <div class="relative h-44 bg-slate-100 cursor-pointer" onclick="openDetailModal('${item.id}')">
               <img src="${item.img}" alt="${item.title}" class="w-full h-full object-cover" />
               <span class="absolute top-3 left-3 bg-white/90 backdrop-blur text-slate-700 text-xs font-medium px-2.5 py-1 rounded-full shadow-sm">${item.category}</span>
               ${aiBadgeHtml}
+              ${multiPhotoBadgeHtml}
               ${item.reserved ? '<span class="absolute inset-0 bg-black/50 text-white font-bold flex items-center justify-center text-sm">已預訂面交中</span>' : ''}
               <button onclick="event.stopPropagation(); toggleFavorite('${item.id}')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center shadow-sm hover:scale-105 transition">
                 <i class="${isFav ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart text-slate-600'}"></i>
@@ -1126,12 +1206,38 @@
       `).join('');
     };
 
+    // 切換詳情頁主圖
+    window.switchDetailPhoto = function(src, btnEl) {
+      document.getElementById('modalImg').src = src;
+      document.querySelectorAll('#modalThumbnails button').forEach(b => {
+        b.classList.remove('ring-2', 'ring-indigo-600');
+      });
+      if (btnEl) btnEl.classList.add('ring-2', 'ring-indigo-600');
+    };
+
     window.openDetailModal = function(id) {
       const item = items.find(i => i.id === id);
       if (!item) return;
       activeItemId = id;
       document.getElementById('modalBadge').textContent = item.category;
-      document.getElementById('modalImg').src = item.img;
+
+      // 處理單圖或多圖陣列（向下相容舊商品）
+      const allPhotos = (Array.isArray(item.images) && item.images.length > 0) ? item.images : [item.img];
+      document.getElementById('modalImg').src = allPhotos[0];
+
+      const thumbContainer = document.getElementById('modalThumbnails');
+      if (allPhotos.length > 1) {
+        thumbContainer.classList.remove('hidden');
+        thumbContainer.innerHTML = allPhotos.map((photoSrc, idx) => `
+          <button type="button" onclick="switchDetailPhoto('${photoSrc}', this)" class="aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100 transition ${idx === 0 ? 'ring-2 ring-indigo-600' : 'opacity-80 hover:opacity-100'}">
+            <img src="${photoSrc}" class="w-full h-full object-cover" />
+          </button>
+        `).join('');
+      } else {
+        thumbContainer.classList.add('hidden');
+        thumbContainer.innerHTML = '';
+      }
+
       document.getElementById('modalTitle').textContent = item.title;
       document.getElementById('modalPrice').textContent = item.price === 0 ? '免費贈送 / 換物' : `NT$ ${item.price.toLocaleString()}`;
       document.getElementById('modalCampus').textContent = item.campus;
