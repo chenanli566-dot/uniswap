@@ -47,7 +47,12 @@
           <i class="fa-solid fa-id-card text-indigo-600"></i>
           <span id="headerUserName">未登入</span>
         </button>
-
+      <!-- 交易流程 / 新手指南按鈕 -->
+      <button onclick="openGuideModal()" class="px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-full transition flex items-center gap-1.5" title="查看買賣交易流程">
+      <i class="fa-regular fa-circle-question"></i>
+      <span class="hidden lg:inline">交易流程</span>
+      </button>
+        
         <button onclick="openMyStoreModal()" class="relative px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition flex items-center gap-1.5" title="管理我刊登的商品">
           <i class="fa-solid fa-store text-indigo-600"></i>
           <span class="hidden md:inline">我的賣場</span>
@@ -472,7 +477,121 @@
       </form>
     </div>
   </div>
+<!-- 交易流程 / 新手指南 Modal -->
+<div id="guideModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+    <!-- 標題列 -->
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-indigo-600 to-indigo-500 text-white">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
+          <i class="fa-solid fa-route"></i>
+        </span>
+        <div>
+          <h2 class="text-base sm:text-lg font-bold leading-tight">UniSwap 交易流程與新手指南</h2>
+          <p class="text-[11px] text-indigo-100">校內公開面交．AI 物況輔助檢測</p>
+        </div>
+      </div>
+      <button onclick="closeGuideModal()" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
+    </div>
 
+    <!-- 步驟圖解內容 -->
+    <div class="p-6 overflow-y-auto space-y-4 text-sm">
+      <!-- 步驟 1 -->
+      <div class="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 font-bold">
+          <i class="fa-solid fa-camera"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-600 text-white">步驟 1</span>
+            <h3 class="font-bold text-slate-900">賣家刊登與 AI 檢測</h3>
+          </div>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+            填寫學生資料後，上傳 <strong>1～4 張實拍照片</strong>（建議拍入配件與瑕疵），點擊「AI 檢測」自動生成完整度評分與報告，並填寫校內面交地點與 LINE/IG。
+          </p>
+        </div>
+      </div>
+
+      <!-- 步驟 2 -->
+      <div class="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 font-bold">
+          <i class="fa-solid fa-hand-pointer"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white">步驟 2</span>
+            <h3 class="font-bold text-slate-900">買家瀏覽並「確認預訂」</h3>
+          </div>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+            買家點開商品詳情檢視多角度照片與 AI 檢測報告，決定購買後按下綠色的 <strong>「確認預訂面交」</strong> 按鈕，系統會將商品標記為預訂中，避免其他人重複搶訂。
+          </p>
+        </div>
+      </div>
+
+      <!-- 步驟 3 -->
+      <div class="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="w-10 h-10 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center shrink-0 font-bold">
+          <i class="fa-solid fa-comments"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-sky-600 text-white">步驟 3</span>
+            <h3 class="font-bold text-slate-900">私訊聯繫約定時間</h3>
+          </div>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+            買家複製詳情頁上的賣家 <strong>LINE / IG</strong> 主動聯繫，告知剛預訂了哪件商品，雙方確認校內公開面交地點（如圖資大樓門口）與交易時間。
+          </p>
+        </div>
+      </div>
+
+      <!-- 步驟 4 -->
+      <div class="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 font-bold">
+          <i class="fa-solid fa-handshake"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-600 text-white">步驟 4</span>
+            <h3 class="font-bold text-slate-900">校內公開面交與現場驗貨</h3>
+          </div>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+            於校內人流較多的公開場所碰面，對照頁面上的 <strong>AI 檢測報告</strong> 現場檢查外觀、測試功能、清點配件；確認無誤後當場付款（現金 / 轉帳 / LINE Pay）。
+          </p>
+        </div>
+      </div>
+
+      <!-- 步驟 5 -->
+      <div class="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center shrink-0 font-bold">
+          <i class="fa-solid fa-check-double"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-600 text-white">步驟 5</span>
+            <h3 class="font-bold text-slate-900">賣家下架結案（或異常回報）</h3>
+          </div>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+            交易完成後，賣家請至右上角 <strong>「我的賣場」</strong> 將商品 <strong>「下架」</strong>。若買家放鳥未聯繫，可點「設為開放」重新上架；若有糾紛請按「問題回報」通知站長。
+          </p>
+        </div>
+      </div>
+
+      <!-- 安全小叮嚀 -->
+      <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2.5">
+        <i class="fa-solid fa-shield-heart text-rose-500 text-base mt-0.5"></i>
+        <div>
+          <p class="font-bold mb-0.5">校園安全交易提醒</p>
+          <p>本平台僅提供校內資訊媒合，無第三方金流代收。請務必堅持<strong>「當面驗貨再付款」</strong>，切勿在未見到實物前先行匯款或寄送。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部按鈕 -->
+    <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end">
+      <button onclick="closeGuideModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition">我瞭解了！</button>
+    </div>
+  </div>
+</div>
   <!-- 收藏清單側邊欄 -->
   <div id="favDrawer" class="fixed inset-0 bg-black/40 z-50 hidden justify-end">
     <div class="bg-white w-full max-w-sm h-full p-6 flex flex-col shadow-2xl">
@@ -823,6 +942,9 @@
           images: finalImages,      // 儲存全部照片陣列
           aiReport: currentAiReport,
           reserved: false,
+          reservedById: "",    // 記錄預訂者的學號
+          reservedByName: "",  // 記錄預訂者的系級與姓名
+          createdAt: serverTimestamp()
           createdAt: serverTimestamp()
         });
 
@@ -927,7 +1049,21 @@
     });
 
     window.toggleItemReserveById = async function(id, currentStatus) {
-      await updateDoc(doc(db, "items", id), { reserved: !currentStatus });
+      if (currentStatus) {
+        // 賣家設為重新開放，清空預訂者紀錄
+        await updateDoc(doc(db, "items", id), {
+          reserved: false,
+          reservedById: "",
+          reservedByName: ""
+        });
+      } else {
+        // 賣家手動設為已預訂
+        await updateDoc(doc(db, "items", id), {
+          reserved: true,
+          reservedById: currentUser ? currentUser.studentId : "",
+          reservedByName: currentUser ? `${currentUser.dept} ${currentUser.name}` : "賣家保留"
+        });
+      }
     };
 
     window.deleteItemById = async function(id, title) {
@@ -1263,11 +1399,27 @@
         aiBox.classList.add('hidden');
       }
 
+     // 權限判斷：只有「預訂者本人」或「賣家本人」可以取消預訂
       const resBtn = document.getElementById('reserveBtn');
-      resBtn.textContent = item.reserved ? '取消預訂' : '確認預訂面交';
-      resBtn.className = item.reserved
-        ? 'text-xs px-4 py-2 rounded-full bg-slate-500 text-white hover:bg-slate-600 transition font-medium'
-        : 'text-xs px-4 py-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition font-medium';
+      const isSeller = currentUser && item.sellerId === currentUser.studentId;
+      const isReserver = currentUser && item.reservedById && item.reservedById === currentUser.studentId;
+
+      if (!item.reserved) {
+        // 商品開放中
+        resBtn.disabled = false;
+        resBtn.textContent = isSeller ? '設為已預訂 / 保留' : '確認預訂面交';
+        resBtn.className = 'text-xs px-4 py-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition font-medium';
+      } else if (isReserver || isSeller) {
+        // 已預訂，但目前登入者是「預訂的買家」或「賣家本人」
+        resBtn.disabled = false;
+        resBtn.textContent = isSeller ? '重新開放商品' : '取消我的預訂';
+        resBtn.className = 'text-xs px-4 py-2 rounded-full bg-slate-600 text-white hover:bg-slate-700 transition font-medium';
+      } else {
+        // 已預訂，且目前登入者是其他路人 → 鎖定按鈕
+        resBtn.disabled = true;
+        resBtn.textContent = '已被其他同學預訂';
+        resBtn.className = 'text-xs px-4 py-2 rounded-full bg-slate-200 text-slate-500 cursor-not-allowed font-medium';
+      }
 
       const modal = document.getElementById('detailModal');
       modal.classList.remove('hidden');
@@ -1280,9 +1432,33 @@
     };
 
     window.toggleReserve = async function() {
+      if (!currentUser) { openProfileModal(false); return; }
       const item = items.find(i => i.id === activeItemId);
       if (!item) return;
-      await updateDoc(doc(db, "items", activeItemId), { reserved: !item.reserved });
+
+      const isSeller = item.sellerId === currentUser.studentId;
+      const isReserver = item.reservedById && item.reservedById === currentUser.studentId;
+
+      if (!item.reserved) {
+        // 執行預訂並寫入預訂者學號與姓名
+        await updateDoc(doc(db, "items", activeItemId), {
+          reserved: true,
+          reservedById: currentUser.studentId,
+          reservedByName: `${currentUser.dept} ${currentUser.name}`
+        });
+        alert(`預訂成功！\n請複製賣家聯絡方式（${item.contact || item.sellerEmail}）主動私訊約定校內面交時間。`);
+      } else if (isReserver || isSeller) {
+        // 執行取消預訂／重新開放並清空紀錄
+        if (!confirm(isSeller ? "確定要取消預訂並重新開放此商品嗎？" : "確定要取消您的預訂嗎？")) return;
+        await updateDoc(doc(db, "items", activeItemId), {
+          reserved: false,
+          reservedById: "",
+          reservedByName: ""
+        });
+      } else {
+        alert("此商品已被其他同學預訂，只有預訂者本人或賣家可以取消。");
+        return;
+      }
       closeDetailModal();
     };
 
@@ -1302,7 +1478,18 @@
       drawer.classList.toggle('hidden');
       drawer.classList.toggle('flex');
     };
+    window.openGuideModal = function() {
+      const modal = document.getElementById('guideModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
 
+    window.closeGuideModal = function() {
+      const modal = document.getElementById('guideModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+    
     document.querySelectorAll('.cat-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.cat-btn').forEach(b => {
